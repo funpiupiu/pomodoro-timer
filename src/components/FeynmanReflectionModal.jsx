@@ -55,27 +55,30 @@ export default function FeynmanReflectionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+    <div
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 ${theme.modalBackdrop} backdrop-blur-md animate-fade-in`}
+      onClick={onClose}
+    >
       <div
-        className={`w-full max-w-lg p-5 sm:p-6 rounded-t-3xl sm:rounded-3xl ${theme.surfaceClass} border border-white/10 shadow-2xl relative max-h-[90vh] sm:max-h-[92vh] overflow-y-auto pb-safe`}
+        className={`w-full max-w-lg p-5 sm:p-6 rounded-t-3xl sm:rounded-3xl ${theme.modalSurfaceClass || theme.surfaceClass} border ${theme.borderSubtle} shadow-2xl relative max-h-[90vh] sm:max-h-[92vh] overflow-y-auto pb-safe`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile Drag Indicator */}
-        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-2.5 sm:hidden flex-shrink-0" />
+        <div className={`w-10 h-1 rounded-full ${theme.dragHandle} mx-auto mb-2.5 sm:hidden flex-shrink-0`} />
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className={`flex items-center justify-between pb-3 border-b ${theme.borderSubtle}`}>
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-400" />
+            <Sparkles className={`w-5 h-5 ${theme.amberText}`} />
             <div>
-              <h2 className="text-base font-semibold text-white">Feynman Synthesis</h2>
-              <p className="text-[11px] text-white/50">
+              <h2 className={`text-base font-semibold ${theme.headingText}`}>Feynman Synthesis</h2>
+              <p className={`text-[11px] ${theme.textMuted}`}>
                 {activeTask ? `Reflecting on: "${activeTask.title}"` : '60-second learning synthesis'}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-full text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className={`p-1 rounded-full ${theme.iconMuted} ${theme.hoverBg} transition-colors cursor-pointer`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -84,9 +87,9 @@ export default function FeynmanReflectionModal({
         {/* Form with 3 Structured Prompts */}
         <form onSubmit={handleSave} className="my-4 space-y-4">
           {/* Prompt 1: Explain Simply */}
-          <div className="p-3.5 rounded-2xl bg-white/5 border border-white/5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/90 mb-1.5">
-              <Lightbulb className="w-4 h-4 text-amber-300" />
+          <div className={`p-3.5 rounded-2xl border ${theme.panelBg}`}>
+            <div className={`flex items-center gap-2 text-xs font-semibold ${theme.headingText} mb-1.5`}>
+              <Lightbulb className={`w-4 h-4 ${theme.amberText}`} />
               <span>1. Explain Simply (For a 10-year-old)</span>
             </div>
             <textarea
@@ -94,14 +97,14 @@ export default function FeynmanReflectionModal({
               value={simpleExplanation}
               onChange={(e) => setSimpleExplanation(e.target.value)}
               placeholder="If you had to teach what you just learned/built in simple analogies, what would you say?"
-              className="w-full p-2.5 text-xs rounded-xl bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 resize-none"
+              className={`w-full p-2.5 text-xs rounded-xl border focus:outline-none resize-none ${theme.inputBg}`}
             />
           </div>
 
           {/* Prompt 2: Key Breakthrough */}
-          <div className="p-3.5 rounded-2xl bg-white/5 border border-white/5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/90 mb-1.5">
-              <Key className="w-4 h-4 text-emerald-400" />
+          <div className={`p-3.5 rounded-2xl border ${theme.panelBg}`}>
+            <div className={`flex items-center gap-2 text-xs font-semibold ${theme.headingText} mb-1.5`}>
+              <Key className={`w-4 h-4 ${theme.emeraldText}`} />
               <span>2. Key Takeaway & Pattern</span>
             </div>
             <textarea
@@ -109,14 +112,14 @@ export default function FeynmanReflectionModal({
               value={keyTakeaway}
               onChange={(e) => setKeyTakeaway(e.target.value)}
               placeholder="What core concept, formula, or architectural decision clicked for you?"
-              className="w-full p-2.5 text-xs rounded-xl bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 resize-none"
+              className={`w-full p-2.5 text-xs rounded-xl border focus:outline-none resize-none ${theme.inputBg}`}
             />
           </div>
 
           {/* Prompt 3: Next Obstacle */}
-          <div className="p-3.5 rounded-2xl bg-white/5 border border-white/5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/90 mb-1.5">
-              <HelpCircle className="w-4 h-4 text-sky-400" />
+          <div className={`p-3.5 rounded-2xl border ${theme.panelBg}`}>
+            <div className={`flex items-center gap-2 text-xs font-semibold ${theme.headingText} mb-1.5`}>
+              <HelpCircle className={`w-4 h-4 ${theme.skyText}`} />
               <span>3. Next Question or Obstacle</span>
             </div>
             <textarea
@@ -124,16 +127,16 @@ export default function FeynmanReflectionModal({
               value={nextObstacle}
               onChange={(e) => setNextObstacle(e.target.value)}
               placeholder="What lingering question, edge case, or bug needs solving in your next session?"
-              className="w-full p-2.5 text-xs rounded-xl bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 resize-none"
+              className={`w-full p-2.5 text-xs rounded-xl border focus:outline-none resize-none ${theme.inputBg}`}
             />
           </div>
 
           {/* Bottom Actions */}
-          <div className="flex items-center justify-between pt-3 border-t border-white/10">
+          <div className={`flex items-center justify-between pt-3 border-t ${theme.borderSubtle}`}>
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs rounded-xl text-white/50 hover:text-white transition-colors cursor-pointer"
+              className={`px-3.5 py-2 text-xs rounded-xl ${theme.iconMuted} transition-colors cursor-pointer`}
             >
               Skip to Break
             </button>

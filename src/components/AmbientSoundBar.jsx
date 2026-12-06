@@ -48,7 +48,7 @@ export default function AmbientSoundBar({
   };
 
   return (
-    <div className="relative flex items-center gap-1.5 p-1.5 rounded-full bg-black/30 border border-white/10 backdrop-blur-md shadow-lg select-none">
+    <div className={`relative flex items-center gap-1.5 p-1.5 rounded-full border backdrop-blur-md shadow-lg select-none ${theme.controlBg}`}>
       {/* Sound Pills */}
       <div className="flex items-center gap-1">
         {AMBIENT_SOUNDS.map((sound) => {
@@ -61,8 +61,8 @@ export default function AmbientSoundBar({
               title={sound.label}
               className={`p-2 rounded-full transition-all duration-300 cursor-pointer flex items-center gap-1.5 text-xs ${
                 isActive
-                  ? 'bg-white/20 text-white shadow-sm'
-                  : 'text-white/40 hover:text-white/80 hover:bg-white/5'
+                  ? theme.pillActive
+                  : `${theme.pillMuted} ${theme.hoverBg}`
               }`}
             >
               <IconComponent className="w-3.5 h-3.5" />
@@ -74,10 +74,10 @@ export default function AmbientSoundBar({
       {/* Multi-Track Mixer Launcher */}
       <button
         onClick={onOpenMixer}
-        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs transition-all cursor-pointer ${
+        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs transition-all cursor-pointer border ${
           activeTrackCount > 1 || hasBinaural
-            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-            : 'bg-white/5 hover:bg-white/10 text-white/70 hover:text-white'
+            ? `${theme.emeraldBadge} shadow-sm`
+            : `${theme.panelBgHover} ${theme.textSecondary}`
         }`}
         title="Open Sound Mixer & Binaural Beats"
       >
@@ -85,11 +85,11 @@ export default function AmbientSoundBar({
         <span className="hidden sm:inline font-medium text-[11px]">
           {activeTrackCount > 1 ? `${activeTrackCount} tracks` : 'Mixer'}
         </span>
-        {hasBinaural && <Headphones className="w-3 h-3 text-amber-300 ml-0.5" />}
+        {hasBinaural && <Headphones className={`w-3 h-3 ${theme.amberText} ml-0.5`} />}
       </button>
 
       {/* Divider */}
-      <div className="h-4 w-px bg-white/10 mx-0.5" />
+      <div className={`h-4 w-px ${theme.dividerBg} mx-0.5`} />
 
       {/* Volume Controller Trigger */}
       <div className="relative">
@@ -97,7 +97,7 @@ export default function AmbientSoundBar({
           onClick={() => setShowVolumeSlider(!showVolumeSlider)}
           title={`Master Volume: ${Math.round((settings.ambientVolume ?? 0.45) * 100)}%`}
           className={`p-2 rounded-full transition-colors cursor-pointer ${
-            showVolumeSlider ? 'text-white bg-white/15' : 'text-white/50 hover:text-white'
+            showVolumeSlider ? theme.pillActive : `${theme.pillMuted} ${theme.hoverBg}`
           }`}
         >
           {settings.ambientVolume === 0 ? (
@@ -110,11 +110,11 @@ export default function AmbientSoundBar({
         {/* Volume popover slider */}
         {showVolumeSlider && (
           <div
-            className={`absolute bottom-full right-0 mb-3 p-3 rounded-2xl ${theme.surfaceClass} border shadow-2xl flex flex-col items-center gap-2 w-36 backdrop-blur-xl animate-fade-in z-40`}
+            className={`absolute top-full right-0 mt-3 p-3 rounded-2xl ${theme.modalSurfaceClass || theme.surfaceClass} border ${theme.borderSubtle} shadow-2xl flex flex-col items-center gap-2 w-36 backdrop-blur-xl animate-fade-in z-40`}
           >
-            <div className="text-[11px] font-medium text-white/80 flex items-center justify-between w-full">
+            <div className={`text-[11px] font-medium ${theme.textSecondary} flex items-center justify-between w-full`}>
               <span>Volume</span>
-              <span className="font-mono text-[10px] text-white/50">
+              <span className={`font-mono text-[10px] ${theme.textMuted}`}>
                 {Math.round((settings.ambientVolume ?? 0.45) * 100)}%
               </span>
             </div>
@@ -125,7 +125,7 @@ export default function AmbientSoundBar({
               step="0.01"
               value={settings.ambientVolume ?? 0.45}
               onChange={handleVolumeChange}
-              className="w-full accent-emerald-400 h-1.5 bg-black/40 rounded-lg cursor-pointer"
+              className={`w-full accent-emerald-500 h-1.5 ${theme.rangeTrackBg} rounded-lg cursor-pointer`}
             />
           </div>
         )}

@@ -36,7 +36,7 @@ export default function BreathingTimerRing({
   return (
     <div className="flex flex-col items-center justify-center relative w-full max-w-md mx-auto my-1 sm:my-4 select-none">
       {/* Mode Switcher Tabs */}
-      <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-full bg-black/20 border border-white/5 backdrop-blur-md mb-5 sm:mb-8 shadow-inner max-w-full">
+      <div className={`flex items-center gap-1 sm:gap-1.5 p-1 rounded-full border backdrop-blur-md mb-5 sm:mb-8 shadow-inner max-w-full ${theme.controlBg}`}>
         {Object.entries(TIMER_MODES).map(([key, info]) => {
           const isActive = mode === key;
           return (
@@ -75,7 +75,7 @@ export default function BreathingTimerRing({
 
         <svg
           viewBox="0 0 320 320"
-          className="w-[236px] h-[236px] sm:w-[296px] sm:h-[296px] lg:w-[320px] lg:h-[320px] transform -rotate-90 filter drop-shadow-[0_4px_24px_rgba(0,0,0,0.25)]"
+          className={`w-[236px] h-[236px] sm:w-[296px] sm:h-[296px] lg:w-[320px] lg:h-[320px] transform -rotate-90 filter ${theme.svgDropShadow}`}
         >
           {/* Background Track */}
           <circle
@@ -92,7 +92,7 @@ export default function BreathingTimerRing({
             cy={size / 2}
             r={radius}
             fill="transparent"
-            stroke={isOvertime ? '#fbbf24' : theme.ringProgress}
+            stroke={isOvertime ? (theme.isLight ? '#d97706' : '#fbbf24') : theme.ringProgress}
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
@@ -107,16 +107,17 @@ export default function BreathingTimerRing({
           <div className="flex items-center gap-2 mb-2 sm:mb-3">
             {Array.from({ length: settings.longBreakInterval || 4 }).map((_, idx) => {
               const isFilled = idx < cycleCount;
+              const activeDotColor = isOvertime ? (theme.isLight ? '#d97706' : '#fbbf24') : theme.accentColor;
               return (
                 <div
                   key={idx}
                   title={`Session ${idx + 1}`}
                   className={`w-2 h-2 rounded-full transition-all duration-500 ${
-                    isFilled ? 'scale-110 shadow-sm' : 'opacity-30'
+                    isFilled ? 'scale-110 shadow-sm' : 'opacity-40'
                   }`}
                   style={{
-                    backgroundColor: isFilled ? (isOvertime ? '#fbbf24' : theme.accentColor) : '#666',
-                    boxShadow: isFilled ? `0 0 8px ${isOvertime ? '#fbbf24' : theme.accentColor}` : 'none',
+                    backgroundColor: isFilled ? activeDotColor : theme.cycleDotInactive,
+                    boxShadow: isFilled ? `0 0 8px ${activeDotColor}` : 'none',
                   }}
                 />
               );
@@ -125,10 +126,8 @@ export default function BreathingTimerRing({
 
           {/* Large Digital Time */}
           <div
-            className={`text-5xl sm:text-7xl font-light tracking-tight tabular-nums transition-colors duration-300 drop-shadow-sm font-['Space_Grotesk'] ${
-              isOvertime ? 'text-amber-300' : ''
-            }`}
-            style={{ color: isOvertime ? '#fbbf24' : theme.accentColor }}
+            className="text-5xl sm:text-7xl font-light tracking-tight tabular-nums transition-colors duration-300 drop-shadow-sm font-['Space_Grotesk']"
+            style={{ color: isOvertime ? (theme.isLight ? '#b45309' : '#fbbf24') : theme.accentColor }}
           >
             {formattedTime}
           </div>
@@ -136,13 +135,13 @@ export default function BreathingTimerRing({
           {/* Active Goal / Mindful Prompt / Overtime Badge */}
           <div className="mt-3 px-4 max-w-[220px] text-center">
             {isOvertime ? (
-              <div className="flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold animate-pulse border border-amber-500/30">
+              <div className={`flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold animate-pulse border ${theme.amberBadge}`}>
                 <Zap className="w-3.5 h-3.5 fill-current" />
                 <span>Flow Overtime</span>
               </div>
             ) : activeTask ? (
-              <div className="flex items-center justify-center gap-1.5 text-xs truncate font-medium text-white/80">
-                <span className="w-1.5 h-1.5 rounded-full animate-ping" style={{ backgroundColor: theme.accentColor }} />
+              <div className={`flex items-center justify-center gap-1.5 text-xs truncate font-medium ${theme.textSecondary}`}>
+                <span className="w-1.5 h-1.5 rounded-full animate-ping flex-shrink-0" style={{ backgroundColor: theme.accentColor }} />
                 <span className="truncate">{activeTask.title}</span>
               </div>
             ) : (
@@ -160,7 +159,7 @@ export default function BreathingTimerRing({
         <button
           onClick={resetTimer}
           title="Reset timer (R)"
-          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${theme.surfaceSubtle} text-white/70 hover:text-white hover:scale-105 active:scale-95`}
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${theme.surfaceSubtle} ${theme.iconMuted} hover:scale-105 active:scale-95`}
         >
           <RotateCcw className="w-4 h-4" />
         </button>
@@ -202,7 +201,7 @@ export default function BreathingTimerRing({
         <button
           onClick={skipToNext}
           title="Skip session"
-          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${theme.surfaceSubtle} text-white/70 hover:text-white hover:scale-105 active:scale-95`}
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer ${theme.surfaceSubtle} ${theme.iconMuted} hover:scale-105 active:scale-95`}
         >
           <SkipForward className="w-4 h-4" />
         </button>

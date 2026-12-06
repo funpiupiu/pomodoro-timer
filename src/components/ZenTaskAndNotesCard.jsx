@@ -99,18 +99,18 @@ export default function ZenTaskAndNotesCard({
       className={`w-full max-w-md lg:max-w-none mx-auto p-4 sm:p-5 rounded-3xl ${theme.surfaceClass} shadow-xl border transition-all duration-300`}
     >
       {/* Header with Dual Tabs */}
-      <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
+      <div className={`flex items-center justify-between pb-3 border-b ${theme.borderSubtle} mb-4`}>
         {/* Tabs */}
-        <div className="flex items-center gap-1 p-1 rounded-full bg-black/30 border border-white/5">
+        <div className={`flex items-center gap-1 p-1 rounded-full border ${theme.controlBgSoft}`}>
           <button
             onClick={() => setActiveTab('tasks')}
             className={`flex items-center gap-1.5 px-3 py-1 text-xs rounded-full transition-all cursor-pointer ${
-              activeTab === 'tasks' ? theme.pillActive : 'text-white/50 hover:text-white'
+              activeTab === 'tasks' ? theme.pillActive : theme.pillMuted
             }`}
           >
             <Target className="w-3.5 h-3.5" />
             <span className="font-medium">Tasks</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10 font-mono">
+            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${theme.pillChip}`}>
               {completedCount}/{tasks.length}
             </span>
           </button>
@@ -118,13 +118,13 @@ export default function ZenTaskAndNotesCard({
           <button
             onClick={() => setActiveTab('notes')}
             className={`flex items-center gap-1.5 px-3 py-1 text-xs rounded-full transition-all cursor-pointer ${
-              activeTab === 'notes' ? theme.pillActive : 'text-white/50 hover:text-white'
+              activeTab === 'notes' ? theme.pillActive : theme.pillMuted
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
             <span className="font-medium">Quick Notes</span>
             {scratchpadText.trim() && (
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             )}
           </button>
         </div>
@@ -134,21 +134,21 @@ export default function ZenTaskAndNotesCard({
           completedCount > 0 && (
             <button
               onClick={onClearCompleted}
-              className="text-xs text-white/50 hover:text-white/80 transition-colors cursor-pointer"
+              className={`text-xs ${theme.iconMuted} transition-colors cursor-pointer`}
             >
               Clear done
             </button>
           )
         ) : (
           <div className="flex items-center gap-2">
-            <span className="text-[10px] text-white/40 font-mono">
+            <span className={`text-[10px] ${theme.textFaint} font-mono`}>
               {isSaved ? 'Saved' : 'Saving...'}
             </span>
             {onTriggerFeynman && (
               <button
                 onClick={onTriggerFeynman}
                 title="Open Feynman Reflection"
-                className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/5 hover:bg-white/15 text-[11px] text-amber-300 transition-colors cursor-pointer"
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] transition-colors cursor-pointer ${theme.panelBgHover} ${theme.amberText}`}
               >
                 <Sparkles className="w-3 h-3" />
                 <span>Reflect</span>
@@ -163,7 +163,7 @@ export default function ZenTaskAndNotesCard({
         <>
           <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
             {tasks.length === 0 ? (
-              <div className="py-8 text-center text-xs italic text-white/40">
+              <div className={`py-8 text-center text-xs italic ${theme.textFaint}`}>
                 No pending tasks. Clear mind, focused intention.
               </div>
             ) : (
@@ -176,9 +176,7 @@ export default function ZenTaskAndNotesCard({
                     key={task.id}
                     onClick={() => onSetActiveTask(task.id)}
                     className={`group flex items-center justify-between p-3 rounded-2xl transition-all duration-200 cursor-pointer border ${
-                      isActive
-                        ? 'border-white/20 bg-white/10 shadow-sm'
-                        : 'border-transparent hover:border-white/10 hover:bg-white/5'
+                      isActive ? theme.activeItemBg : theme.inactiveItemBg
                     }`}
                   >
                     <div className="flex items-center gap-3 flex-1 min-w-0 pr-2">
@@ -188,10 +186,10 @@ export default function ZenTaskAndNotesCard({
                           e.stopPropagation();
                           handleToggle(task.id);
                         }}
-                        className={`w-5 h-5 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer border ${
+                        className={`w-5 h-5 flex-shrink-0 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer border ${
                           task.isCompleted
-                            ? 'bg-emerald-500/80 border-emerald-500 text-white'
-                            : 'border-white/30 hover:border-white/60 bg-transparent'
+                            ? 'bg-emerald-500/90 border-emerald-500 text-white'
+                            : theme.checkboxEmpty
                         }`}
                       >
                         {task.isCompleted && <Check className="w-3 h-3 stroke-[3]" />}
@@ -201,17 +199,17 @@ export default function ZenTaskAndNotesCard({
                         <span
                           className={`text-sm truncate transition-all duration-200 ${
                             task.isCompleted
-                              ? 'line-through text-white/40'
+                              ? `line-through ${theme.textFaint}`
                               : isActive
-                              ? 'text-white font-medium'
-                              : 'text-white/80'
+                              ? `${theme.headingText} font-medium`
+                              : theme.textSecondary
                           }`}
                         >
                           {task.title}
                         </span>
                         {task.tag && (
                           <span
-                            className="text-[10px] font-mono mt-0.5"
+                            className="text-[10px] font-mono font-medium mt-0.5"
                             style={{ color: tagObj.color }}
                           >
                             {tagObj.label}
@@ -220,9 +218,9 @@ export default function ZenTaskAndNotesCard({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-shrink-0">
                       <div
-                        className="text-xs px-2 py-0.5 rounded-full font-mono bg-black/20 text-white/70"
+                        className={`text-xs px-2 py-0.5 rounded-full font-mono ${theme.pillChip}`}
                         title={`Completed ${task.completedPomodoros} of ${task.estimatedPomodoros} pomodoros`}
                       >
                         {task.completedPomodoros}/{task.estimatedPomodoros}
@@ -235,7 +233,7 @@ export default function ZenTaskAndNotesCard({
                           if (settings.soundEffects) audioService.playClick();
                           onDeleteTask(task.id);
                         }}
-                        className="opacity-75 sm:opacity-0 sm:group-hover:opacity-100 p-1.5 rounded-lg text-white/50 hover:text-rose-400 hover:bg-white/10 transition-all cursor-pointer"
+                        className={`opacity-75 sm:opacity-0 sm:group-hover:opacity-100 p-1.5 rounded-lg ${theme.textMuted} hover:text-rose-500 ${theme.hoverBg} transition-all cursor-pointer`}
                         title="Delete task"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -248,18 +246,18 @@ export default function ZenTaskAndNotesCard({
           </div>
 
           {isAdding ? (
-            <form onSubmit={handleTaskSubmit} className="mt-4 pt-3 border-t border-white/10">
+            <form onSubmit={handleTaskSubmit} className={`mt-4 pt-3 border-t ${theme.borderSubtle}`}>
               <input
                 type="text"
                 autoFocus
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="What would you like to focus on?"
-                className="w-full px-3 py-2 text-sm rounded-xl bg-black/30 border border-white/10 text-white placeholder-white/40 focus:outline-none focus:border-white/30 transition-all"
+                className={`w-full px-3 py-2 text-sm rounded-xl border focus:outline-none transition-all ${theme.inputBg}`}
               />
 
               <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto pb-1">
-                <span className="text-[11px] text-white/50 mr-1">Tag:</span>
+                <span className={`text-[11px] ${theme.textMuted} mr-1`}>Tag:</span>
                 {TASK_TAGS.map((tag) => (
                   <button
                     key={tag.id}
@@ -267,8 +265,8 @@ export default function ZenTaskAndNotesCard({
                     onClick={() => setNewTag(tag.id)}
                     className={`px-2 py-0.5 text-[11px] rounded-lg transition-all cursor-pointer ${
                       newTag === tag.id
-                        ? 'bg-white/20 text-white font-medium shadow-sm'
-                        : 'text-white/40 hover:text-white/70 hover:bg-white/5'
+                        ? `${theme.selectedCard} ${theme.headingText} font-medium`
+                        : `${theme.pillMuted} ${theme.hoverBg}`
                     }`}
                     style={{
                       borderLeft: newTag === tag.id ? `3px solid ${tag.color}` : 'none',
@@ -280,7 +278,7 @@ export default function ZenTaskAndNotesCard({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
-                <div className="flex items-center gap-2 text-xs text-white/70">
+                <div className={`flex items-center gap-2 text-xs ${theme.textSecondary}`}>
                   <span>Est. Pomodoros:</span>
                   <input
                     type="number"
@@ -288,14 +286,14 @@ export default function ZenTaskAndNotesCard({
                     max="20"
                     value={newEstimate}
                     onChange={(e) => setNewEstimate(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-12 px-2 py-1 text-center text-xs rounded-lg bg-black/30 border border-white/10 text-white focus:outline-none"
+                    className={`w-12 px-2 py-1 text-center text-xs rounded-lg border focus:outline-none ${theme.inputBg}`}
                   />
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsAdding(false)}
-                    className="px-3 py-1.5 text-xs rounded-lg text-white/60 hover:text-white transition-colors cursor-pointer"
+                    className={`px-3 py-1.5 text-xs rounded-lg ${theme.iconMuted} transition-colors cursor-pointer`}
                   >
                     Cancel
                   </button>
@@ -314,7 +312,7 @@ export default function ZenTaskAndNotesCard({
                 if (settings.soundEffects) audioService.playClick();
                 setIsAdding(true);
               }}
-              className="w-full mt-3 py-2.5 rounded-xl border border-dashed border-white/15 hover:border-white/30 flex items-center justify-center gap-2 text-xs font-medium text-white/70 hover:text-white transition-all duration-200 cursor-pointer bg-white/5 hover:bg-white/10"
+              className={`w-full mt-3 py-2.5 rounded-xl border border-dashed flex items-center justify-center gap-2 text-xs font-medium transition-all duration-200 cursor-pointer ${theme.dashedBtn}`}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Task</span>
@@ -327,7 +325,7 @@ export default function ZenTaskAndNotesCard({
       {activeTab === 'notes' && (
         <div className="animate-fade-in">
           {/* Target Header */}
-          <div className="flex items-center justify-between mb-2 text-xs text-white/60">
+          <div className={`flex items-center justify-between mb-2 text-xs ${theme.textMuted}`}>
             <span className="truncate max-w-[240px]">
               {activeTask ? `Notes for: "${activeTask.title}"` : 'General Scratchpad'}
             </span>
@@ -342,16 +340,16 @@ export default function ZenTaskAndNotesCard({
             onChange={(e) => handleNotesChange(e.target.value)}
             placeholder="Jot down quick ideas, formulas, code snippets, or distractions here to keep your mind clear..."
             rows={6}
-            className="w-full p-3 text-xs leading-relaxed rounded-2xl bg-black/30 border border-white/10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-all font-mono resize-none"
+            className={`w-full p-3 text-xs leading-relaxed rounded-2xl border focus:outline-none transition-all font-mono resize-none ${theme.inputBg}`}
           />
 
           {/* Formatting Helpers */}
-          <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-white/5">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/60">
+          <div className={`flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t ${theme.borderFaint}`}>
+            <div className={`flex flex-wrap items-center gap-1.5 text-[11px] ${theme.textMuted}`}>
               <button
                 type="button"
                 onClick={() => insertText('- ')}
-                className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all cursor-pointer flex items-center gap-1"
+                className={`px-2 py-1 rounded border transition-all cursor-pointer flex items-center gap-1 ${theme.panelBgHover} ${theme.textSecondary}`}
                 title="Insert Bullet Point"
               >
                 <List className="w-3 h-3" />
@@ -360,7 +358,7 @@ export default function ZenTaskAndNotesCard({
               <button
                 type="button"
                 onClick={() => insertText('[ ] ')}
-                className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all cursor-pointer flex items-center gap-1"
+                className={`px-2 py-1 rounded border transition-all cursor-pointer flex items-center gap-1 ${theme.panelBgHover} ${theme.textSecondary}`}
                 title="Insert Checklist Item"
               >
                 <CheckSquare className="w-3 h-3" />
@@ -369,7 +367,7 @@ export default function ZenTaskAndNotesCard({
               <button
                 type="button"
                 onClick={() => insertText('```\n\n```')}
-                className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-all cursor-pointer flex items-center gap-1"
+                className={`px-2 py-1 rounded border transition-all cursor-pointer flex items-center gap-1 ${theme.panelBgHover} ${theme.textSecondary}`}
                 title="Insert Code Block"
               >
                 <Code2 className="w-3 h-3" />
@@ -381,7 +379,7 @@ export default function ZenTaskAndNotesCard({
               <button
                 type="button"
                 onClick={() => handleNotesChange('')}
-                className="text-[11px] text-white/40 hover:text-rose-400 transition-colors cursor-pointer"
+                className={`text-[11px] ${theme.textFaint} hover:text-rose-500 transition-colors cursor-pointer`}
               >
                 Clear
               </button>
