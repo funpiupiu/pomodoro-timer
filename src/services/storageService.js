@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = {
   activePreset: 'classic',
   feynmanPromptEnabled: true,
   theme: 'matcha',
+  colorMode: 'dark',
   ambientSound: 'none',
   ambientVolume: 0.45,
   mixerTracks: {

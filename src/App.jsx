@@ -13,8 +13,10 @@ import {
   BookOpen,
   Disc3,
   Music2,
+  Sun,
+  Moon,
 } from 'lucide-react';
-import { THEMES } from './constants/themes';
+import { getTheme } from './constants/themes';
 import { storageService } from './services/storageService';
 import { audioService } from './services/audioService';
 import { musicService } from './services/musicService';
@@ -72,16 +74,29 @@ export default function App() {
     });
   }, []);
 
-  const currentTheme = THEMES[settings.theme] || THEMES.matcha;
+  const colorMode = settings.colorMode || 'dark';
+  const currentTheme = getTheme(settings.theme, colorMode);
   const activeTask = tasks.find((t) => t.id === activeTaskId && !t.isCompleted) || null;
 
-  const handleUpdateSettings = (newSettings) => {
+  useEffect(() => {
+    document.documentElement.dataset.colorMode = colorMode;
+  }, [colorMode]);
+
+  const handleUpdateSettings = useCallback((newSettings) => {
     setSettings(newSettings);
     storageService.saveSettings(newSettings);
     if (newSettings.ambientVolume !== undefined) {
       audioService.setMasterVolume(newSettings.ambientVolume);
     }
-  };
+  }, []);
+
+  const handleToggleColorMode = useCallback(() => {
+    if (settings.soundEffects) {
+      audioService.playClick();
+    }
+    const nextMode = colorMode === 'light' ? 'dark' : 'light';
+    handleUpdateSettings({ ...settings, colorMode: nextMode });
+  }, [colorMode, settings, handleUpdateSettings]);
 
   const handleFocusComplete = useCallback(
     (minutes) => {
@@ -107,7 +122,7 @@ export default function App() {
           particleCount: 35,
           spread: 60,
           origin: { y: 0.75 },
-          colors: [currentTheme.accentColor, '#ffffff', '#e2ece6', '#fbbf24'],
+          colors: [currentTheme.accentColor, currentTheme.confettiSecondary, '#e2ece6', '#fbbf24'],
           disableForReducedMotion: true,
         });
       } catch (_) {}
@@ -118,7 +133,7 @@ export default function App() {
         }, 700);
       }
     },
-    [activeTaskId, activeTask, currentTheme.accentColor, settings.feynmanPromptEnabled]
+    [activeTaskId, activeTask, currentTheme.accentColor, currentTheme.confettiSecondary, settings.feynmanPromptEnabled]
   );
 
   const timer = usePomodoroTimer(settings, handleFocusComplete);
@@ -186,6 +201,8 @@ export default function App() {
         setIsKnowledgeLogOpen((prev) => !prev);
       } else if (e.key === 'm' || e.key === 'M') {
         setIsMusicOpen((prev) => !prev);
+      } else if (e.key === 'l' || e.key === 'L') {
+        handleToggleColorMode();
       } else if (e.key === 'Escape') {
         setIsAnalyticsOpen(false);
         setIsSettingsOpen(false);
@@ -200,7 +217,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [timer]);
+  }, [timer, handleToggleColorMode]);
 
   return (
     <div
@@ -208,18 +225,21 @@ export default function App() {
     >
       {/* Background Ambient Glow Circles */}
       <div
-        className="fixed top-1/4 left-1/4 w-96 h-96 rounded-full pointer-events-none filter blur-3xl opacity-20 transition-all duration-1000"
+        className={`fixed top-1/4 left-1/4 w-96 h-96 rounded-full pointer-events-none filter blur-3xl transition-all duration-1000 ${
+          currentTheme.isLight ? 'opacity-25' : 'opacity-20'
+        }`}
         style={{ backgroundColor: currentTheme.accentColor }}
       />
       <div
-        className="fixed bottom-1/4 right-1/4 w-80 h-80 rounded-full pointer-events-none filter blur-3xl opacity-15 transition-all duration-1000"
+        className={`fixed bottom-1/4 right-1/4 w-80 h-80 rounded-full pointer-events-none filter blur-3xl transition-all duration-1000 ${
+          currentTheme.isLight ? 'opacity-20' : 'opacity-15'
+        }`}
         style={{ backgroundColor: currentTheme.glowColor }}
       />
 
       {/* TOP HEADER (Hidden in Zen Mode) */}
-      {/* TOP HEADER (Hidden in Zen Mode) */}
       {!isZenMode && (
-        <header className="relative z-10 w-full max-w-5xl mx-auto flex flex-col pb-3 sm:pb-4 border-b border-white/5 gap-2">
+        <header className={`relative z-10 w-full max-w-5xl mx-auto flex flex-col pb-3 sm:pb-4 border-b ${currentTheme.borderFaint} gap-2`}>
           {/* Main Top Row */}
           <div className="flex items-center justify-between w-full gap-2">
             {/* Logo & Brand */}
@@ -228,23 +248,23 @@ export default function App() {
                 className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 flex-shrink-0"
                 style={{ backgroundColor: currentTheme.accentColor }}
               >
-                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black" />
+                <Sparkles className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${currentTheme.isLight ? 'text-white' : 'text-black'}`} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <h1 className="text-sm sm:text-base font-semibold tracking-tight text-white m-0 p-0 truncate">
+                  <h1 className={`text-sm sm:text-base font-semibold tracking-tight ${currentTheme.headingText} m-0 p-0 truncate`}>
                     ZenFocus
                   </h1>
-                  <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-white/10 font-mono text-white/70 whitespace-nowrap">
+                  <span className={`hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full font-mono whitespace-nowrap ${currentTheme.pillChip}`}>
                     {currentTheme.name}
                   </span>
                   {timer.isOvertime && (
-                    <span className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold animate-pulse border border-amber-500/30 whitespace-nowrap">
+                    <span className={`text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-semibold animate-pulse border whitespace-nowrap ${currentTheme.amberBadge}`}>
                       Flow
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] sm:text-[11px] text-white/50 hidden sm:block">
+                <p className={`text-[10px] sm:text-[11px] ${currentTheme.textMuted} hidden sm:block`}>
                   Aesthetic Pomodoro & Mindful Flow OS
                 </p>
               </div>
@@ -272,13 +292,13 @@ export default function App() {
                 }
                 className={`flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-full border transition-all cursor-pointer shadow-sm ${
                   musicState.isPlaying
-                    ? 'bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-amber-400/10'
-                    : 'bg-white/5 hover:bg-white/10 border-white/5 text-white/70 hover:text-white'
+                    ? currentTheme.amberBadge
+                    : currentTheme.iconButton
                 }`}
               >
                 <Disc3
                   className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${musicState.isPlaying ? 'animate-[spin_4s_linear_infinite]' : ''}`}
-                  style={{ color: musicState.isPlaying ? '#fbbf24' : 'currentColor' }}
+                  style={{ color: musicState.isPlaying ? (currentTheme.isLight ? '#b45309' : '#fbbf24') : 'currentColor' }}
                 />
                 <span className="text-[11px] sm:text-xs font-medium">
                   {musicState.isPlaying ? 'Music' : 'Lounge'}
@@ -289,9 +309,9 @@ export default function App() {
               <button
                 onClick={() => setIsKnowledgeLogOpen(true)}
                 title="Knowledge Journal (Press K)"
-                className="hidden md:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full bg-white/5 hover:bg-white/10 border border-white/5 transition-all text-white/80 hover:text-white cursor-pointer"
+                className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
               >
-                <BookOpen className="w-3.5 h-3.5 text-amber-300" />
+                <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText}`} />
                 <span className="text-xs font-mono">{knowledgeLogs.length}</span>
               </button>
 
@@ -299,7 +319,7 @@ export default function App() {
               <button
                 onClick={() => setIsBreathingOpen(true)}
                 title="Box Breathing Guide (Press B)"
-                className="hidden md:flex p-2 min-w-[36px] min-h-[36px] items-center justify-center rounded-full bg-white/5 hover:bg-white/10 border border-white/5 transition-all text-white/70 hover:text-white cursor-pointer"
+                className={`hidden md:flex p-2 min-w-[36px] min-h-[36px] items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
               >
                 <Wind className="w-4 h-4" />
               </button>
@@ -308,17 +328,31 @@ export default function App() {
               <button
                 onClick={() => setIsAnalyticsOpen(true)}
                 title="Focus Insights & Heatmap"
-                className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full bg-white/5 hover:bg-white/10 border border-white/5 transition-all text-xs font-medium cursor-pointer"
+                className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all text-xs font-medium cursor-pointer ${currentTheme.iconButton}`}
               >
-                <Flame className="w-3.5 h-3.5 text-orange-400" />
+                <Flame className="w-3.5 h-3.5 text-orange-500" />
                 <span className="font-mono text-xs">{stats.currentStreak || 0}d</span>
+              </button>
+
+              {/* Light / Dark Mode Quick Toggle */}
+              <button
+                onClick={handleToggleColorMode}
+                aria-label={currentTheme.isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+                title={currentTheme.isLight ? 'Chuyển sang giao diện tối (Press L)' : 'Chuyển sang giao diện sáng (Press L)'}
+                className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
+              >
+                {currentTheme.isLight ? (
+                  <Moon className="w-4 h-4 text-indigo-600" />
+                ) : (
+                  <Sun className="w-4 h-4 text-amber-300" />
+                )}
               </button>
 
               {/* Settings button */}
               <button
                 onClick={() => setIsSettingsOpen(true)}
                 title="Settings & Presets"
-                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 border border-white/5 transition-all text-white/70 hover:text-white cursor-pointer"
+                className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
               >
                 <Settings2 className="w-4 h-4" />
               </button>
@@ -327,7 +361,7 @@ export default function App() {
               <button
                 onClick={() => setIsZenMode(true)}
                 title="Zen Mode (Press F)"
-                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 border border-white/5 transition-all text-white/70 hover:text-white cursor-pointer"
+                className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -338,30 +372,30 @@ export default function App() {
           <div className="grid grid-cols-4 md:hidden gap-1.5 pt-1">
             <button
               onClick={() => setIsMixerOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] text-white/85 whitespace-nowrap cursor-pointer transition-all"
+              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
             >
-              <Volume2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+              <Volume2 className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-emerald-600' : 'text-emerald-400'} flex-shrink-0`} />
               <span>Âm thanh</span>
             </button>
             <button
               onClick={() => setIsBreathingOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] text-white/85 whitespace-nowrap cursor-pointer transition-all"
+              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
             >
-              <Wind className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
+              <Wind className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-sky-600' : 'text-sky-400'} flex-shrink-0`} />
               <span>Hơi thở</span>
             </button>
             <button
               onClick={() => setIsKnowledgeLogOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] text-white/85 whitespace-nowrap cursor-pointer transition-all"
+              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
             >
-              <BookOpen className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />
+              <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText} flex-shrink-0`} />
               <span>Nhật ký ({knowledgeLogs.length})</span>
             </button>
             <button
               onClick={() => setIsAnalyticsOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-[10px] text-white/85 whitespace-nowrap cursor-pointer transition-all"
+              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
             >
-              <Flame className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
+              <Flame className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />
               <span>Thống kê ({stats.currentStreak || 0}d)</span>
             </button>
           </div>
@@ -373,7 +407,7 @@ export default function App() {
         <div className="fixed top-6 right-6 z-50">
           <button
             onClick={() => setIsZenMode(false)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/40 hover:bg-black/70 border border-white/15 backdrop-blur-md text-xs text-white/70 hover:text-white transition-all cursor-pointer shadow-lg"
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full border backdrop-blur-md text-xs transition-all cursor-pointer shadow-lg ${currentTheme.zenExitBtn}`}
             title="Exit Zen Mode (Esc or F)"
           >
             <Minimize2 className="w-3.5 h-3.5" />
@@ -421,10 +455,12 @@ export default function App() {
 
       {/* FOOTER */}
       {!isZenMode && (
-        <footer className="relative z-10 w-full max-w-5xl mx-auto pt-3 sm:pt-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between text-xs text-white/40 gap-2">
+        <footer className={`relative z-10 w-full max-w-5xl mx-auto pt-3 sm:pt-4 border-t ${currentTheme.borderFaint} flex flex-col sm:flex-row items-center justify-between text-xs ${currentTheme.textMuted} gap-2`}>
           <div
             onClick={rotateQuote}
-            className="italic font-serif cursor-pointer hover:text-white/70 transition-colors text-center sm:text-left select-none text-[11px] sm:text-xs"
+            className={`italic font-serif cursor-pointer transition-colors text-center sm:text-left select-none text-[11px] sm:text-xs ${
+              currentTheme.isLight ? 'hover:text-slate-900' : 'hover:text-white/80'
+            }`}
             title="Click for another mindful thought"
           >
             "{ZEN_QUOTES[quoteIndex]}"
@@ -432,7 +468,7 @@ export default function App() {
 
           <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
             <span className="hidden sm:inline">
-              Press <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-white font-mono text-[10px]">Space</kbd> to Begin
+              Press <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>Space</kbd> to Begin
             </span>
             <span className="hidden sm:inline">•</span>
             <span>100% Offline & Private</span>

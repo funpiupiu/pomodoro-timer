@@ -81,29 +81,32 @@ export default function MindfulBreathingModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+    <div
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 ${theme.modalBackdrop} backdrop-blur-md animate-fade-in`}
+      onClick={onClose}
+    >
       <div
-        className={`w-full max-w-md p-5 sm:p-6 rounded-t-3xl sm:rounded-3xl ${theme.surfaceClass} border border-white/10 shadow-2xl relative flex flex-col items-center text-center pb-safe`}
+        className={`w-full max-w-md p-5 sm:p-6 rounded-t-3xl sm:rounded-3xl ${theme.modalSurfaceClass || theme.surfaceClass} border ${theme.borderSubtle} shadow-2xl relative flex flex-col items-center text-center pb-safe`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile Drag Indicator */}
-        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-2 sm:hidden flex-shrink-0" />
+        <div className={`w-10 h-1 rounded-full ${theme.dragHandle} mx-auto mb-2 sm:hidden flex-shrink-0`} />
         {/* Header */}
-        <div className="w-full flex items-center justify-between pb-4 border-b border-white/10">
+        <div className={`w-full flex items-center justify-between pb-4 border-b ${theme.borderSubtle}`}>
           <div className="flex items-center gap-2">
             <Wind className="w-5 h-5" style={{ color: theme.accentColor }} />
-            <h2 className="text-base font-semibold text-white">Mindful Respiration</h2>
+            <h2 className={`text-base font-semibold ${theme.headingText}`}>Mindful Respiration</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-full text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className={`p-1 rounded-full ${theme.iconMuted} ${theme.hoverBg} transition-colors cursor-pointer`}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Technique Switcher */}
-        <div className="flex items-center gap-1.5 p-1 rounded-full bg-black/30 border border-white/5 my-5">
+        <div className={`flex items-center gap-1.5 p-1 rounded-full border my-5 ${theme.controlBgSoft}`}>
           {Object.entries(BREATH_TECHNIQUES).map(([key, t]) => (
             <button
               key={key}
@@ -115,7 +118,7 @@ export default function MindfulBreathingModal({
               className={`px-3 py-1 text-xs rounded-full transition-all cursor-pointer ${
                 techniqueKey === key
                   ? theme.pillActive
-                  : 'text-white/50 hover:text-white hover:bg-white/5'
+                  : `${theme.pillMuted} ${theme.hoverBg}`
               }`}
             >
               {t.name.split(' ')[0]}
@@ -140,17 +143,17 @@ export default function MindfulBreathingModal({
             style={{ borderColor: theme.accentColor }}
           >
             <div
-              className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border border-white/20 transition-all duration-1000 ease-in-out flex items-center justify-center backdrop-blur-md"
+              className={`w-32 h-32 sm:w-40 sm:h-40 rounded-full border ${theme.borderSubtle} transition-all duration-1000 ease-in-out flex items-center justify-center backdrop-blur-md`}
               style={{
                 background: `radial-gradient(circle, ${theme.glowColor} 0%, rgba(255,255,255,0.03) 80%)`,
               }}
             >
               <div className="flex flex-col items-center">
                 {/* Big Phase Countdown */}
-                <span className="text-4xl font-light tabular-nums text-white font-['Space_Grotesk']">
+                <span className={`text-4xl font-light tabular-nums ${theme.headingText} font-['Space_Grotesk']`}>
                   {secondsRemaining}
                 </span>
-                <span className="text-xs uppercase tracking-wider text-white/70 mt-1 font-medium">
+                <span className={`text-xs uppercase tracking-wider ${theme.textSecondary} mt-1 font-medium`}>
                   {currentPhase.label}
                 </span>
               </div>
@@ -159,16 +162,16 @@ export default function MindfulBreathingModal({
         </div>
 
         {/* Cycles Counter */}
-        <div className="text-xs text-white/50 mb-4 font-mono">
-          Completed cycles: <span className="text-white font-semibold">{completedCycles}</span>
+        <div className={`text-xs ${theme.textMuted} mb-4 font-mono`}>
+          Completed cycles: <span className={`${theme.headingText} font-semibold`}>{completedCycles}</span>
         </div>
 
         {/* 20-20-20 Eye-Relax Rule Prompt */}
-        <div className="w-full p-3 rounded-2xl bg-white/5 border border-white/5 flex items-start gap-2.5 text-left text-xs text-white/70">
-          <Eye className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+        <div className={`w-full p-3 rounded-2xl border flex items-start gap-2.5 text-left text-xs ${theme.panelBg} ${theme.textSecondary}`}>
+          <Eye className={`w-4 h-4 ${theme.emeraldText} flex-shrink-0 mt-0.5`} />
           <div>
-            <div className="font-semibold text-white/90">20-20-20 Eye Rest Rule</div>
-            <div className="text-[11px] text-white/60">
+            <div className={`font-semibold ${theme.headingText}`}>20-20-20 Eye Rest Rule</div>
+            <div className={`text-[11px] ${theme.textMuted}`}>
               Gently gaze at an object 20 feet away to relax your eye muscles and ease screen fatigue.
             </div>
           </div>

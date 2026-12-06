@@ -88,3 +88,17 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.25);
 }
+
+/* Light Mode native controls & scrollbar */
+[data-color-mode="light"] {
+  color-scheme: light;
+}
+[data-color-mode="dark"] {
+  color-scheme: dark;
+}
+[data-color-mode="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.16);
+}
+[data-color-mode="light"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.3);
+}

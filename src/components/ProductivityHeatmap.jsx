@@ -33,21 +33,21 @@ export default function ProductivityHeatmap({ stats, theme }) {
 
   // Color intensity function
   const getCellColor = (minutes) => {
-    if (minutes === 0) return 'bg-white/5 border border-white/5';
-    if (minutes <= 25) return 'bg-emerald-500/30 border border-emerald-500/40';
-    if (minutes <= 60) return 'bg-emerald-500/60 border border-emerald-500/70';
-    if (minutes <= 120) return 'bg-emerald-500/85 border border-emerald-400';
-    return 'bg-emerald-400 border border-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.6)]';
+    if (minutes === 0) return theme.heatmapEmpty;
+    if (minutes <= 25) return theme.heatmapL1;
+    if (minutes <= 60) return theme.heatmapL2;
+    if (minutes <= 120) return theme.heatmapL3;
+    return theme.heatmapL4;
   };
 
   // Tag breakdown calculations
   const totalTagMinutes = Object.values(stats.tagBreakdown || {}).reduce((acc, v) => acc + v, 0);
 
   return (
-    <div className="w-full my-4 p-4 rounded-2xl bg-white/5 border border-white/5">
+    <div className={`w-full my-4 p-4 rounded-2xl border ${theme.panelBg}`}>
       <div className="flex items-center justify-between mb-3 text-xs">
-        <span className="font-semibold text-white/90">Consistency Heatmap (12 Weeks)</span>
-        <span className="font-mono text-[11px] text-white/50">{totalMinutesInGrid}m focused</span>
+        <span className={`font-semibold ${theme.headingText}`}>Consistency Heatmap (12 Weeks)</span>
+        <span className={`font-mono text-[11px] ${theme.textMuted}`}>{totalMinutesInGrid}m focused</span>
       </div>
 
       {/* Heatmap Grid */}
@@ -70,23 +70,23 @@ export default function ProductivityHeatmap({ stats, theme }) {
       </div>
 
       {/* Heatmap Legend */}
-      <div className="flex items-center justify-end gap-1.5 mt-2.5 text-[10px] text-white/40">
+      <div className={`flex items-center justify-end gap-1.5 mt-2.5 text-[10px] ${theme.textFaint}`}>
         <span>Less</span>
-        <div className="w-2.5 h-2.5 rounded-sm bg-white/5 border border-white/5" />
-        <div className="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-500/40" />
-        <div className="w-2.5 h-2.5 rounded-sm bg-emerald-500/60 border border-emerald-500/70" />
-        <div className="w-2.5 h-2.5 rounded-sm bg-emerald-500/85 border border-emerald-400" />
-        <div className="w-2.5 h-2.5 rounded-sm bg-emerald-400 border border-emerald-300" />
+        <div className={`w-2.5 h-2.5 rounded-sm ${theme.heatmapEmpty}`} />
+        <div className={`w-2.5 h-2.5 rounded-sm ${theme.heatmapL1}`} />
+        <div className={`w-2.5 h-2.5 rounded-sm ${theme.heatmapL2}`} />
+        <div className={`w-2.5 h-2.5 rounded-sm ${theme.heatmapL3}`} />
+        <div className={`w-2.5 h-2.5 rounded-sm ${theme.heatmapL4}`} />
         <span>More</span>
       </div>
 
       {/* Category / Tag Distribution */}
       {totalTagMinutes > 0 && (
-        <div className="mt-4 pt-3 border-t border-white/10">
-          <div className="text-[11px] font-medium text-white/70 mb-2">Category Distribution</div>
+        <div className={`mt-4 pt-3 border-t ${theme.borderSubtle}`}>
+          <div className={`text-[11px] font-medium ${theme.textSecondary} mb-2`}>Category Distribution</div>
           
           {/* Segmented Progress Bar */}
-          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex mb-2.5">
+          <div className={`h-2 w-full rounded-full ${theme.rangeTrackBg} overflow-hidden flex mb-2.5`}>
             {TASK_TAGS.map((tag) => {
               const minutes = stats.tagBreakdown?.[tag.id] || 0;
               if (minutes === 0) return null;
@@ -110,11 +110,11 @@ export default function ProductivityHeatmap({ stats, theme }) {
               return (
                 <div
                   key={tag.id}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-[10px]"
+                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10px] ${theme.panelBg}`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                  <span className="text-white font-medium">{tag.label}</span>
-                  <span className="text-white/40 font-mono">{percent}%</span>
+                  <span className={`${theme.headingText} font-medium`}>{tag.label}</span>
+                  <span className={`${theme.textFaint} font-mono`}>{percent}%</span>
                 </div>
               );
             })}
