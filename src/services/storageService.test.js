@@ -126,4 +126,22 @@ describe('storageService v2.5 Deep Learning Suite', () => {
     expect(storageService.loadFinanceTransactions().find(t => t.id === 'fin-test-1')?.note).toBe('Phở sáng');
     expect(storageService.loadFinanceBudget().monthlyLimit).toBe(12000000);
   });
+
+  it('should persist, export and import financial knowledge progress and custom notes', () => {
+    const nextState = {
+      completedIds: ['rule-50-30-20'],
+      bookmarkedIds: ['fire-rule-4-percent'],
+      customNotes: [{ id: 'n-1', title: 'Kỷ luật DCA', content: 'Mua đều mùng 5 hàng tháng' }],
+    };
+    storageService.saveFinanceKnowledgeState(nextState);
+    expect(storageService.loadFinanceKnowledgeState()).toEqual(nextState);
+
+    const backup = storageService.exportData();
+    expect(backup).toContain('Kỷ luật DCA');
+
+    localStorageMock.clear();
+    expect(storageService.importData(backup)).toBe(true);
+    expect(storageService.loadFinanceKnowledgeState().completedIds).toContain('rule-50-30-20');
+    expect(storageService.loadFinanceKnowledgeState().customNotes[0].title).toBe('Kỷ luật DCA');
+  });
 });

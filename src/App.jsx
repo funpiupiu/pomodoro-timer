@@ -17,6 +17,7 @@ import {
   Moon,
   Timer,
   Wallet,
+  GraduationCap,
 } from 'lucide-react';
 import { getTheme } from './constants/themes';
 import { storageService } from './services/storageService';
@@ -34,6 +35,7 @@ import FeynmanReflectionModal from './components/FeynmanReflectionModal';
 import KnowledgeLogModal from './components/KnowledgeLogModal';
 import ZenMusicPlayerModal from './components/ZenMusicPlayerModal';
 import FinanceManagerView from './components/FinanceManagerView';
+import FinancialKnowledgeView from './components/FinancialKnowledgeView';
 
 const ZEN_QUOTES = [
   "Do one thing at a time, and do it with your whole heart.",
@@ -54,7 +56,10 @@ export default function App() {
     storageService.loadFinanceTransactions()
   );
   const [financeBudget, setFinanceBudget] = useState(() => storageService.loadFinanceBudget());
-  const [activeMenu, setActiveMenu] = useState('pomodoro'); // 'pomodoro' | 'finance'
+  const [financeKnowledgeState, setFinanceKnowledgeState] = useState(() =>
+    storageService.loadFinanceKnowledgeState()
+  );
+  const [activeMenu, setActiveMenu] = useState('pomodoro'); // 'pomodoro' | 'finance' | 'knowledge'
 
   // Modal open states
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
@@ -204,13 +209,18 @@ export default function App() {
     storageService.saveFinanceBudget(nextBudget);
   };
 
+  const handleUpdateFinanceKnowledgeState = (nextState) => {
+    setFinanceKnowledgeState(nextState);
+    storageService.saveFinanceKnowledgeState(nextState);
+  };
+
   const handleSelectMenu = useCallback(
     (menu) => {
       if (settings.soundEffects) {
         audioService.playClick();
       }
       setActiveMenu(menu);
-      if (menu === 'finance') {
+      if (menu !== 'pomodoro') {
         setIsZenMode(false);
       }
     },
@@ -234,7 +244,8 @@ export default function App() {
           setIsZenMode((prev) => !prev);
         }
       } else if (e.key === 'g' || e.key === 'G') {
-        setActiveMenu((prev) => (prev === 'pomodoro' ? 'finance' : 'pomodoro'));
+        const order = ['pomodoro', 'finance', 'knowledge'];
+        setActiveMenu((prev) => order[(order.indexOf(prev) + 1) % order.length]);
         setIsZenMode(false);
       } else if (e.key === 'b' || e.key === 'B') {
         setIsBreathingOpen((prev) => !prev);
@@ -409,11 +420,11 @@ export default function App() {
             </div>
           </div>
 
-          {/* Main Workspace Menu Bar (Pomodoro | Quản lý tài chính) */}
+          {/* Main Workspace Menu Bar (Pomodoro | Quản lý tài chính | Kiến thức tài chính) */}
           <div className="flex items-center justify-between gap-2 pt-1">
             <nav
               aria-label="Main Menu"
-              className={`inline-flex items-center gap-1 p-1 rounded-full border ${currentTheme.controlBg}`}
+              className={`inline-flex items-center gap-1 p-1 rounded-full border overflow-x-auto max-w-full ${currentTheme.controlBg}`}
             >
               <button
                 type="button"
@@ -424,7 +435,7 @@ export default function App() {
               >
                 <Timer className="w-3.5 h-3.5" />
                 <span>Pomodoro</span>
-                {activeMenu === 'finance' && (timer.isRunning || timer.isOvertime) && (
+                {activeMenu !== 'pomodoro' && (timer.isRunning || timer.isOvertime) && (
                   <span className={`ml-0.5 px-1.5 py-0.2 rounded-full font-mono text-[10px] ${currentTheme.amberBadge} border`}>
                     {timer.formattedTime}
                   </span>
@@ -441,9 +452,20 @@ export default function App() {
                 <Wallet className="w-3.5 h-3.5" />
                 <span>Quản lý tài chính</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectMenu('knowledge')}
+                className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
+                  activeMenu === 'knowledge' ? currentTheme.pillActive : currentTheme.pillInactive
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Kiến thức tài chính</span>
+              </button>
             </nav>
 
-            <span className={`hidden sm:inline text-[11px] ${currentTheme.textFaint}`}>
+            <span className={`hidden sm:inline text-[11px] flex-shrink-0 ${currentTheme.textFaint}`}>
               Nhấn <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> để chuyển menu
             </span>
           </div>
@@ -511,6 +533,15 @@ export default function App() {
             settings={settings}
           />
         </main>
+      ) : activeMenu === 'knowledge' && !isZenMode ? (
+        <main className="relative z-10 w-full max-w-5xl mx-auto flex-1 my-3 sm:my-5">
+          <FinancialKnowledgeView
+            knowledgeState={financeKnowledgeState}
+            onUpdateKnowledgeState={handleUpdateFinanceKnowledgeState}
+            theme={currentTheme}
+            settings={settings}
+          />
+        </main>
       ) : (
         <main
           className={`relative z-10 w-full mx-auto flex-1 my-2 sm:my-4 ${
@@ -564,9 +595,9 @@ export default function App() {
 
           <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
             <span className="hidden sm:inline">
-              {activeMenu === 'finance' ? (
+              {activeMenu !== 'pomodoro' ? (
                 <>
-                  Press <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> for Pomodoro
+                  Press <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> to switch menu
                 </>
               ) : (
                 <>
@@ -593,6 +624,7 @@ export default function App() {
           setKnowledgeLogs(storageService.loadKnowledgeLogs());
           setFinanceTransactions(storageService.loadFinanceTransactions());
           setFinanceBudget(storageService.loadFinanceBudget());
+          setFinanceKnowledgeState(storageService.loadFinanceKnowledgeState());
         }}
       />
 
