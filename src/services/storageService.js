@@ -12,6 +12,7 @@ const STORAGE_KEYS = {
   SCRATCHPAD: 'zen_pomodoro_scratchpad',
   FINANCE_TRANSACTIONS: 'zen_pomodoro_finance_transactions',
   FINANCE_BUDGET: 'zen_pomodoro_finance_budget',
+  FINANCE_KNOWLEDGE_STATE: 'zen_pomodoro_finance_knowledge_state',
 };
 
 export const DEFAULT_SETTINGS = {
@@ -391,9 +392,46 @@ export const storageService = {
     }
   },
 
+  // Financial Knowledge Progress, Bookmarks & Custom Notes
+  loadFinanceKnowledgeState() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.FINANCE_KNOWLEDGE_STATE);
+      if (data) {
+        const parsed = JSON.parse(data);
+        return {
+          completedIds: Array.isArray(parsed.completedIds) ? parsed.completedIds : [],
+          bookmarkedIds: Array.isArray(parsed.bookmarkedIds) ? parsed.bookmarkedIds : [],
+          customNotes: Array.isArray(parsed.customNotes) ? parsed.customNotes : [],
+        };
+      }
+    } catch (e) {
+      console.warn('Failed to load finance knowledge state', e);
+    }
+    return {
+      completedIds: [],
+      bookmarkedIds: ['rule-50-30-20', 'compound-interest-rule-72'],
+      customNotes: [
+        {
+          id: 'fn-note-demo-1',
+          title: 'Quy tắc chờ 72 giờ của mình',
+          content: 'Mọi khoản mua sắm không thiết yếu trên 1 triệu đều đợi 3 ngày trước khi bấm thanh toán.',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+  },
+
+  saveFinanceKnowledgeState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.FINANCE_KNOWLEDGE_STATE, JSON.stringify(state));
+    } catch (e) {
+      console.warn('Failed to save finance knowledge state', e);
+    }
+  },
+
   exportData() {
     return JSON.stringify({
-      version: '2.6',
+      version: '2.7',
       exportedAt: new Date().toISOString(),
       settings: this.loadSettings(),
       tasks: this.loadTasks(),
@@ -402,6 +440,7 @@ export const storageService = {
       stats: this.loadStats(),
       financeTransactions: this.loadFinanceTransactions(),
       financeBudget: this.loadFinanceBudget(),
+      financeKnowledgeState: this.loadFinanceKnowledgeState(),
     }, null, 2);
   },
 
@@ -422,6 +461,9 @@ export const storageService = {
       }
       if (parsed.financeBudget) {
         this.saveFinanceBudget(parsed.financeBudget);
+      }
+      if (parsed.financeKnowledgeState) {
+        this.saveFinanceKnowledgeState(parsed.financeKnowledgeState);
       }
       return true;
     } catch (e) {
