@@ -15,6 +15,8 @@ import {
   Music2,
   Sun,
   Moon,
+  Timer,
+  Wallet,
 } from 'lucide-react';
 import { getTheme } from './constants/themes';
 import { storageService } from './services/storageService';
@@ -31,6 +33,7 @@ import MindfulBreathingModal from './components/MindfulBreathingModal';
 import FeynmanReflectionModal from './components/FeynmanReflectionModal';
 import KnowledgeLogModal from './components/KnowledgeLogModal';
 import ZenMusicPlayerModal from './components/ZenMusicPlayerModal';
+import FinanceManagerView from './components/FinanceManagerView';
 
 const ZEN_QUOTES = [
   "Do one thing at a time, and do it with your whole heart.",
@@ -47,6 +50,11 @@ export default function App() {
   const [activeTaskId, setActiveTaskId] = useState(() => storageService.loadActiveTaskId());
   const [stats, setStats] = useState(() => storageService.loadStats());
   const [knowledgeLogs, setKnowledgeLogs] = useState(() => storageService.loadKnowledgeLogs());
+  const [financeTransactions, setFinanceTransactions] = useState(() =>
+    storageService.loadFinanceTransactions()
+  );
+  const [financeBudget, setFinanceBudget] = useState(() => storageService.loadFinanceBudget());
+  const [activeMenu, setActiveMenu] = useState('pomodoro'); // 'pomodoro' | 'finance'
 
   // Modal open states
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
@@ -181,20 +189,53 @@ export default function App() {
     storageService.saveActiveTaskId(id);
   };
 
+  const handleAddFinanceTransaction = (tx) => {
+    const updated = storageService.addFinanceTransaction(tx);
+    setFinanceTransactions(updated);
+  };
+
+  const handleDeleteFinanceTransaction = (id) => {
+    const updated = storageService.deleteFinanceTransaction(id);
+    setFinanceTransactions(updated);
+  };
+
+  const handleUpdateFinanceBudget = (nextBudget) => {
+    setFinanceBudget(nextBudget);
+    storageService.saveFinanceBudget(nextBudget);
+  };
+
+  const handleSelectMenu = useCallback(
+    (menu) => {
+      if (settings.soundEffects) {
+        audioService.playClick();
+      }
+      setActiveMenu(menu);
+      if (menu === 'finance') {
+        setIsZenMode(false);
+      }
+    },
+    [settings.soundEffects]
+  );
+
   // Global Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
-      if (e.code === 'Space') {
+      if (e.code === 'Space' && activeMenu === 'pomodoro') {
         e.preventDefault();
         timer.toggleTimer();
-      } else if (e.key === 'r' || e.key === 'R') {
+      } else if ((e.key === 'r' || e.key === 'R') && activeMenu === 'pomodoro') {
         timer.resetTimer();
-      } else if (e.key === 's' || e.key === 'S') {
+      } else if ((e.key === 's' || e.key === 'S') && activeMenu === 'pomodoro') {
         timer.skipToNext();
       } else if (e.key === 'f' || e.key === 'F') {
-        setIsZenMode((prev) => !prev);
+        if (activeMenu === 'pomodoro') {
+          setIsZenMode((prev) => !prev);
+        }
+      } else if (e.key === 'g' || e.key === 'G') {
+        setActiveMenu((prev) => (prev === 'pomodoro' ? 'finance' : 'pomodoro'));
+        setIsZenMode(false);
       } else if (e.key === 'b' || e.key === 'B') {
         setIsBreathingOpen((prev) => !prev);
       } else if (e.key === 'k' || e.key === 'K') {
@@ -217,7 +258,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [timer, handleToggleColorMode]);
+  }, [timer, activeMenu, handleToggleColorMode]);
 
   return (
     <div
@@ -368,37 +409,78 @@ export default function App() {
             </div>
           </div>
 
-          {/* Secondary Mobile Quick Toolbar (Phones & Small Tablets) */}
-          <div className="grid grid-cols-4 md:hidden gap-1.5 pt-1">
-            <button
-              onClick={() => setIsMixerOpen(true)}
-              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
+          {/* Main Workspace Menu Bar (Pomodoro | Quản lý tài chính) */}
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <nav
+              aria-label="Main Menu"
+              className={`inline-flex items-center gap-1 p-1 rounded-full border ${currentTheme.controlBg}`}
             >
-              <Volume2 className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-emerald-600' : 'text-emerald-400'} flex-shrink-0`} />
-              <span>Âm thanh</span>
-            </button>
-            <button
-              onClick={() => setIsBreathingOpen(true)}
-              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
-            >
-              <Wind className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-sky-600' : 'text-sky-400'} flex-shrink-0`} />
-              <span>Hơi thở</span>
-            </button>
-            <button
-              onClick={() => setIsKnowledgeLogOpen(true)}
-              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
-            >
-              <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText} flex-shrink-0`} />
-              <span>Nhật ký ({knowledgeLogs.length})</span>
-            </button>
-            <button
-              onClick={() => setIsAnalyticsOpen(true)}
-              className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
-            >
-              <Flame className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />
-              <span>Thống kê ({stats.currentStreak || 0}d)</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleSelectMenu('pomodoro')}
+                className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
+                  activeMenu === 'pomodoro' ? currentTheme.pillActive : currentTheme.pillInactive
+                }`}
+              >
+                <Timer className="w-3.5 h-3.5" />
+                <span>Pomodoro</span>
+                {activeMenu === 'finance' && (timer.isRunning || timer.isOvertime) && (
+                  <span className={`ml-0.5 px-1.5 py-0.2 rounded-full font-mono text-[10px] ${currentTheme.amberBadge} border`}>
+                    {timer.formattedTime}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectMenu('finance')}
+                className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
+                  activeMenu === 'finance' ? currentTheme.pillActive : currentTheme.pillInactive
+                }`}
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Quản lý tài chính</span>
+              </button>
+            </nav>
+
+            <span className={`hidden sm:inline text-[11px] ${currentTheme.textFaint}`}>
+              Nhấn <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> để chuyển menu
+            </span>
           </div>
+
+          {/* Secondary Mobile Quick Toolbar (Phones & Small Tablets) */}
+          {activeMenu === 'pomodoro' && (
+            <div className="grid grid-cols-4 md:hidden gap-1.5 pt-1">
+              <button
+                onClick={() => setIsMixerOpen(true)}
+                className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
+              >
+                <Volume2 className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-emerald-600' : 'text-emerald-400'} flex-shrink-0`} />
+                <span>Âm thanh</span>
+              </button>
+              <button
+                onClick={() => setIsBreathingOpen(true)}
+                className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
+              >
+                <Wind className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-sky-600' : 'text-sky-400'} flex-shrink-0`} />
+                <span>Hơi thở</span>
+              </button>
+              <button
+                onClick={() => setIsKnowledgeLogOpen(true)}
+                className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
+              >
+                <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText} flex-shrink-0`} />
+                <span>Nhật ký ({knowledgeLogs.length})</span>
+              </button>
+              <button
+                onClick={() => setIsAnalyticsOpen(true)}
+                className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
+              >
+                <Flame className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />
+                <span>Thống kê ({stats.currentStreak || 0}d)</span>
+              </button>
+            </div>
+          )}
         </header>
       )}
 
@@ -416,42 +498,56 @@ export default function App() {
         </div>
       )}
 
-      {/* MAIN WORKSPACE CONTENT (1-Column on Mobile/Tablet, 2-Column Split on Desktop >= 1024px) */}
-      <main
-        className={`relative z-10 w-full mx-auto flex-1 my-2 sm:my-4 ${
-          isZenMode
-            ? 'max-w-4xl flex flex-col items-center justify-center'
-            : 'max-w-5xl flex flex-col items-center justify-center lg:grid lg:grid-cols-12 lg:gap-8 lg:items-center'
-        }`}
-      >
-        {/* Left Column: Core Breathing Timer */}
-        <div className={isZenMode ? 'w-full flex justify-center' : 'w-full lg:col-span-7 flex flex-col items-center justify-center'}>
-          <BreathingTimerRing
-            timer={timer}
+      {/* MAIN WORKSPACE CONTENT */}
+      {activeMenu === 'finance' && !isZenMode ? (
+        <main className="relative z-10 w-full max-w-5xl mx-auto flex-1 my-3 sm:my-5">
+          <FinanceManagerView
+            transactions={financeTransactions}
+            budget={financeBudget}
+            onAddTransaction={handleAddFinanceTransaction}
+            onDeleteTransaction={handleDeleteFinanceTransaction}
+            onUpdateBudget={handleUpdateFinanceBudget}
             theme={currentTheme}
             settings={settings}
-            activeTask={activeTask}
           />
-        </div>
-
-        {/* Right Column: Tasks & Mindful Scratchpad Dual Tab Card */}
-        {!isZenMode && (
-          <div className="w-full lg:col-span-5 mt-5 lg:mt-0">
-            <ZenTaskAndNotesCard
-              tasks={tasks}
-              activeTaskId={activeTaskId}
-              onSetActiveTask={handleSetActiveTask}
-              onAddTask={handleAddTask}
-              onToggleTask={handleToggleTask}
-              onDeleteTask={handleDeleteTask}
-              onClearCompleted={handleClearCompleted}
-              onTriggerFeynman={() => setIsFeynmanOpen(true)}
+        </main>
+      ) : (
+        <main
+          className={`relative z-10 w-full mx-auto flex-1 my-2 sm:my-4 ${
+            isZenMode
+              ? 'max-w-4xl flex flex-col items-center justify-center'
+              : 'max-w-5xl flex flex-col items-center justify-center lg:grid lg:grid-cols-12 lg:gap-8 lg:items-center'
+          }`}
+        >
+          {/* Left Column: Core Breathing Timer */}
+          <div className={isZenMode ? 'w-full flex justify-center' : 'w-full lg:col-span-7 flex flex-col items-center justify-center'}>
+            <BreathingTimerRing
+              timer={timer}
               theme={currentTheme}
               settings={settings}
+              activeTask={activeTask}
             />
           </div>
-        )}
-      </main>
+
+          {/* Right Column: Tasks & Mindful Scratchpad Dual Tab Card */}
+          {!isZenMode && (
+            <div className="w-full lg:col-span-5 mt-5 lg:mt-0">
+              <ZenTaskAndNotesCard
+                tasks={tasks}
+                activeTaskId={activeTaskId}
+                onSetActiveTask={handleSetActiveTask}
+                onAddTask={handleAddTask}
+                onToggleTask={handleToggleTask}
+                onDeleteTask={handleDeleteTask}
+                onClearCompleted={handleClearCompleted}
+                onTriggerFeynman={() => setIsFeynmanOpen(true)}
+                theme={currentTheme}
+                settings={settings}
+              />
+            </div>
+          )}
+        </main>
+      )}
 
       {/* FOOTER */}
       {!isZenMode && (
@@ -468,7 +564,15 @@ export default function App() {
 
           <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
             <span className="hidden sm:inline">
-              Press <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>Space</kbd> to Begin
+              {activeMenu === 'finance' ? (
+                <>
+                  Press <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> for Pomodoro
+                </>
+              ) : (
+                <>
+                  Press <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>Space</kbd> to Begin
+                </>
+              )}
             </span>
             <span className="hidden sm:inline">•</span>
             <span>100% Offline & Private</span>
@@ -487,6 +591,8 @@ export default function App() {
           setTasks(storageService.loadTasks());
           setStats(storageService.loadStats());
           setKnowledgeLogs(storageService.loadKnowledgeLogs());
+          setFinanceTransactions(storageService.loadFinanceTransactions());
+          setFinanceBudget(storageService.loadFinanceBudget());
         }}
       />
 

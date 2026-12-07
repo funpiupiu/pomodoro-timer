@@ -10,6 +10,8 @@ const STORAGE_KEYS = {
   ACTIVE_TASK_ID: 'zen_pomodoro_active_task_id',
   KNOWLEDGE_LOGS: 'zen_pomodoro_knowledge_logs',
   SCRATCHPAD: 'zen_pomodoro_scratchpad',
+  FINANCE_TRANSACTIONS: 'zen_pomodoro_finance_transactions',
+  FINANCE_BUDGET: 'zen_pomodoro_finance_budget',
 };
 
 export const DEFAULT_SETTINGS = {
@@ -291,15 +293,115 @@ export const storageService = {
     return stats;
   },
 
+  // Personal Finance (Transactions & Monthly Budget)
+  loadFinanceTransactions() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.FINANCE_TRANSACTIONS);
+      if (data) {
+        return JSON.parse(data);
+      }
+    } catch (e) {
+      console.warn('Failed to load finance transactions', e);
+    }
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const todayDay = String(Math.min(now.getDate(), 28)).padStart(2, '0');
+    const day1 = '01';
+    const day2 = String(Math.max(1, Math.min(now.getDate() - 1, 28))).padStart(2, '0');
+
+    return [
+      {
+        id: 'fin-demo-1',
+        type: 'income',
+        category: 'salary',
+        amount: 18000000,
+        date: `${ym}-${day1}`,
+        note: 'Lương tháng này',
+        createdAt: now.toISOString(),
+      },
+      {
+        id: 'fin-demo-2',
+        type: 'expense',
+        category: 'bills',
+        amount: 4500000,
+        date: `${ym}-${day1}`,
+        note: 'Tiền nhà & điện nước',
+        createdAt: now.toISOString(),
+      },
+      {
+        id: 'fin-demo-3',
+        type: 'expense',
+        category: 'food',
+        amount: 120000,
+        date: `${ym}-${day2}`,
+        note: 'Cơm trưa & cà phê làm việc',
+        createdAt: now.toISOString(),
+      },
+      {
+        id: 'fin-demo-4',
+        type: 'expense',
+        category: 'education',
+        amount: 350000,
+        date: `${ym}-${todayDay}`,
+        note: 'Mua sách chuyên môn',
+        createdAt: now.toISOString(),
+      },
+    ];
+  },
+
+  saveFinanceTransactions(transactions) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.FINANCE_TRANSACTIONS, JSON.stringify(transactions));
+    } catch (e) {
+      console.warn('Failed to save finance transactions', e);
+    }
+  },
+
+  addFinanceTransaction(transaction) {
+    const list = this.loadFinanceTransactions();
+    const updated = [transaction, ...list];
+    this.saveFinanceTransactions(updated);
+    return updated;
+  },
+
+  deleteFinanceTransaction(id) {
+    const list = this.loadFinanceTransactions();
+    const updated = list.filter((tx) => tx.id !== id);
+    this.saveFinanceTransactions(updated);
+    return updated;
+  },
+
+  loadFinanceBudget() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.FINANCE_BUDGET);
+      if (data) {
+        return { monthlyLimit: 10000000, ...JSON.parse(data) };
+      }
+    } catch (e) {
+      console.warn('Failed to load finance budget', e);
+    }
+    return { monthlyLimit: 10000000 };
+  },
+
+  saveFinanceBudget(budget) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.FINANCE_BUDGET, JSON.stringify(budget));
+    } catch (e) {
+      console.warn('Failed to save finance budget', e);
+    }
+  },
+
   exportData() {
     return JSON.stringify({
-      version: '2.5',
+      version: '2.6',
       exportedAt: new Date().toISOString(),
       settings: this.loadSettings(),
       tasks: this.loadTasks(),
       scratchpads: this.loadScratchpads(),
       knowledgeLogs: this.loadKnowledgeLogs(),
       stats: this.loadStats(),
+      financeTransactions: this.loadFinanceTransactions(),
+      financeBudget: this.loadFinanceBudget(),
     }, null, 2);
   },
 
@@ -315,6 +417,12 @@ export const storageService = {
         this.saveKnowledgeLogs(parsed.knowledgeLogs);
       }
       if (parsed.stats) this.saveStats(parsed.stats);
+      if (parsed.financeTransactions) {
+        this.saveFinanceTransactions(parsed.financeTransactions);
+      }
+      if (parsed.financeBudget) {
+        this.saveFinanceBudget(parsed.financeBudget);
+      }
       return true;
     } catch (e) {
       console.error('Import error', e);

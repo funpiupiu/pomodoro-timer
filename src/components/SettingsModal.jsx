@@ -304,6 +304,10 @@ export default function SettingsModal({
               <span>Zen Fullscreen</span>
               <kbd className={`px-2 py-0.5 rounded font-mono text-[11px] ${theme.kbdClass}`}>F</kbd>
             </div>
+            <div className={`flex items-center justify-between p-2 rounded-xl border ${theme.panelBg}`}>
+              <span>Pomodoro / Tài chính</span>
+              <kbd className={`px-2 py-0.5 rounded font-mono text-[11px] ${theme.kbdClass}`}>G</kbd>
+            </div>
           </div>
         </div>
       </div>
