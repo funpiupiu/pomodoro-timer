@@ -98,4 +98,32 @@ describe('storageService v2.5 Deep Learning Suite', () => {
     const reloadedLogs = storageService.loadKnowledgeLogs();
     expect(reloadedLogs.find(l => l.id === 'import-test')).toBeDefined();
   });
+
+  it('should persist, delete, export and import finance transactions and budget', () => {
+    const tx = {
+      id: 'fin-test-1',
+      type: 'expense',
+      category: 'food',
+      amount: 85000,
+      date: '2026-12-06',
+      note: 'Phở sáng',
+    };
+    storageService.addFinanceTransaction(tx);
+    storageService.saveFinanceBudget({ monthlyLimit: 12000000 });
+
+    const loadedTx = storageService.loadFinanceTransactions();
+    expect(loadedTx.find(t => t.id === 'fin-test-1')?.amount).toBe(85000);
+    expect(storageService.loadFinanceBudget().monthlyLimit).toBe(12000000);
+
+    const backup = storageService.exportData();
+    expect(backup).toContain('Phở sáng');
+
+    storageService.deleteFinanceTransaction('fin-test-1');
+    expect(storageService.loadFinanceTransactions().find(t => t.id === 'fin-test-1')).toBeUndefined();
+
+    localStorageMock.clear();
+    expect(storageService.importData(backup)).toBe(true);
+    expect(storageService.loadFinanceTransactions().find(t => t.id === 'fin-test-1')?.note).toBe('Phở sáng');
+    expect(storageService.loadFinanceBudget().monthlyLimit).toBe(12000000);
+  });
 });
