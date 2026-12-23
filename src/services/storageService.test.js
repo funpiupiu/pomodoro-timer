@@ -144,4 +144,27 @@ describe('storageService v2.5 Deep Learning Suite', () => {
     expect(storageService.loadFinanceKnowledgeState().completedIds).toContain('rule-50-30-20');
     expect(storageService.loadFinanceKnowledgeState().customNotes[0].title).toBe('Kỷ luật DCA');
   });
+
+  it('should persist, export and import AI learning progress, quiz results and custom prompts', () => {
+    const nextState = {
+      completedIds: ['rctfc-prompt-framework'],
+      bookmarkedIds: ['socratic-feynman-ai-tutor'],
+      customPrompts: [
+        { id: 'ai-p-1', title: 'Review PR kỹ lưỡng', content: 'Kiểm tra edge case và accessibility.' },
+      ],
+      quizResults: { 'quiz-context-rot': 1 },
+    };
+    storageService.saveAiLearningState(nextState);
+    expect(storageService.loadAiLearningState()).toEqual(nextState);
+
+    const backup = storageService.exportData();
+    expect(backup).toContain('Review PR kỹ lưỡng');
+    expect(backup).toContain('quiz-context-rot');
+
+    localStorageMock.clear();
+    expect(storageService.importData(backup)).toBe(true);
+    expect(storageService.loadAiLearningState().completedIds).toContain('rctfc-prompt-framework');
+    expect(storageService.loadAiLearningState().customPrompts[0].title).toBe('Review PR kỹ lưỡng');
+    expect(storageService.loadAiLearningState().quizResults['quiz-context-rot']).toBe(1);
+  });
 });

@@ -305,8 +305,12 @@ export default function SettingsModal({
               <kbd className={`px-2 py-0.5 rounded font-mono text-[11px] ${theme.kbdClass}`}>F</kbd>
             </div>
             <div className={`flex items-center justify-between p-2 rounded-xl border ${theme.panelBg}`}>
-              <span>Chuyển menu chính</span>
+              <span>Chuyển mục trong app</span>
               <kbd className={`px-2 py-0.5 rounded font-mono text-[11px] ${theme.kbdClass}`}>G</kbd>
+            </div>
+            <div className={`flex items-center justify-between p-2 rounded-xl border ${theme.panelBg}`}>
+              <span>Đổi ZenFocus ⇄ ZenAI</span>
+              <kbd className={`px-2 py-0.5 rounded font-mono text-[11px] ${theme.kbdClass}`}>A</kbd>
             </div>
           </div>
         </div>

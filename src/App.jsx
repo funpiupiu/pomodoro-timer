@@ -18,8 +18,14 @@ import {
   Timer,
   Wallet,
   GraduationCap,
+  Bot,
+  ArrowLeftRight,
+  Wand2,
+  Library,
+  Award,
 } from 'lucide-react';
 import { getTheme } from './constants/themes';
+import { ZENAI_QUOTES, AI_LEARNING_LESSONS, calculateQuizStats } from './constants/aiLearning';
 import { storageService } from './services/storageService';
 import { audioService } from './services/audioService';
 import { musicService } from './services/musicService';
@@ -36,6 +42,7 @@ import KnowledgeLogModal from './components/KnowledgeLogModal';
 import ZenMusicPlayerModal from './components/ZenMusicPlayerModal';
 import FinanceManagerView from './components/FinanceManagerView';
 import FinancialKnowledgeView from './components/FinancialKnowledgeView';
+import AiLearningView from './components/AiLearningView';
 
 const ZEN_QUOTES = [
   "Do one thing at a time, and do it with your whole heart.",
@@ -59,7 +66,14 @@ export default function App() {
   const [financeKnowledgeState, setFinanceKnowledgeState] = useState(() =>
     storageService.loadFinanceKnowledgeState()
   );
+  const [aiLearningState, setAiLearningState] = useState(() =>
+    storageService.loadAiLearningState()
+  );
+  const [activeApp, setActiveApp] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash === '#zenai' ? 'zenai' : 'zenfocus'
+  ); // 'zenfocus' | 'zenai'
   const [activeMenu, setActiveMenu] = useState('pomodoro'); // 'pomodoro' | 'finance' | 'knowledge'
+  const [aiTab, setAiTab] = useState('lessons'); // 'lessons' | 'studio' | 'templates' | 'practice'
 
   // Modal open states
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
@@ -149,10 +163,28 @@ export default function App() {
     [activeTaskId, activeTask, currentTheme.accentColor, currentTheme.confettiSecondary, settings.feynmanPromptEnabled]
   );
 
-  const timer = usePomodoroTimer(settings, handleFocusComplete);
+  const isZenAi = activeApp === 'zenai';
+  const timer = usePomodoroTimer(settings, handleFocusComplete, activeApp);
+
+  const aiCompletedCount = (aiLearningState?.completedIds || []).filter((id) =>
+    AI_LEARNING_LESSONS.some((lesson) => lesson.id === id)
+  ).length;
+  const aiQuizStats = calculateQuizStats(aiLearningState?.quizResults);
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const next = window.location.hash === '#zenai' ? 'zenai' : 'zenfocus';
+      setActiveApp(next);
+      if (next === 'zenai') setIsZenMode(false);
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
+
+  const activeQuotes = isZenAi ? ZENAI_QUOTES : ZEN_QUOTES;
 
   const rotateQuote = () => {
-    setQuoteIndex((prev) => (prev + 1) % ZEN_QUOTES.length);
+    setQuoteIndex((prev) => (prev + 1) % activeQuotes.length);
   };
 
   const handleAddTask = (newTask) => {
@@ -214,6 +246,35 @@ export default function App() {
     storageService.saveFinanceKnowledgeState(nextState);
   };
 
+  const handleUpdateAiLearningState = (nextState) => {
+    setAiLearningState(nextState);
+    storageService.saveAiLearningState(nextState);
+  };
+
+  const handleSwitchApp = useCallback(
+    (nextApp) => {
+      if (settings.soundEffects) {
+        audioService.playClick();
+      }
+      setActiveApp(nextApp);
+      setQuoteIndex(0);
+      if (nextApp === 'zenai') {
+        setIsZenMode(false);
+      }
+      try {
+        const nextHash = nextApp === 'zenai' ? '#zenai' : '#zenfocus';
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, '', nextHash);
+        }
+      } catch (_) {}
+    },
+    [settings.soundEffects]
+  );
+
+  const handleToggleApp = useCallback(() => {
+    handleSwitchApp(activeApp === 'zenai' ? 'zenfocus' : 'zenai');
+  }, [activeApp, handleSwitchApp]);
+
   const handleSelectMenu = useCallback(
     (menu) => {
       if (settings.soundEffects) {
@@ -227,26 +288,46 @@ export default function App() {
     [settings.soundEffects]
   );
 
+  const handleSelectAiTab = useCallback(
+    (tab) => {
+      if (settings.soundEffects) {
+        audioService.playClick();
+      }
+      setAiTab(tab);
+    },
+    [settings.soundEffects]
+  );
+
   // Global Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
-      if (e.code === 'Space' && activeMenu === 'pomodoro') {
+      const isFocusPomodoro = activeApp === 'zenfocus' && activeMenu === 'pomodoro';
+
+      if (e.code === 'Space' && isFocusPomodoro) {
         e.preventDefault();
         timer.toggleTimer();
-      } else if ((e.key === 'r' || e.key === 'R') && activeMenu === 'pomodoro') {
+      } else if ((e.key === 'r' || e.key === 'R') && isFocusPomodoro) {
         timer.resetTimer();
-      } else if ((e.key === 's' || e.key === 'S') && activeMenu === 'pomodoro') {
+      } else if ((e.key === 's' || e.key === 'S') && isFocusPomodoro) {
         timer.skipToNext();
       } else if (e.key === 'f' || e.key === 'F') {
-        if (activeMenu === 'pomodoro') {
+        if (isFocusPomodoro) {
           setIsZenMode((prev) => !prev);
         }
       } else if (e.key === 'g' || e.key === 'G') {
-        const order = ['pomodoro', 'finance', 'knowledge'];
-        setActiveMenu((prev) => order[(order.indexOf(prev) + 1) % order.length]);
-        setIsZenMode(false);
+        if (activeApp === 'zenai') {
+          const aiOrder = ['lessons', 'studio', 'templates', 'practice'];
+          setAiTab((prev) => aiOrder[(aiOrder.indexOf(prev) + 1) % aiOrder.length]);
+        } else {
+          const order = ['pomodoro', 'finance', 'knowledge'];
+          setActiveMenu((prev) => order[(order.indexOf(prev) + 1) % order.length]);
+          setIsZenMode(false);
+        }
+      } else if (e.key === 'a' || e.key === 'A') {
+        handleToggleApp();
       } else if (e.key === 'b' || e.key === 'B') {
         setIsBreathingOpen((prev) => !prev);
       } else if (e.key === 'k' || e.key === 'K') {
@@ -269,7 +350,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [timer, activeMenu, handleToggleColorMode]);
+  }, [timer, activeApp, activeMenu, handleToggleColorMode, handleToggleApp]);
 
   return (
     <div
@@ -294,31 +375,80 @@ export default function App() {
         <header className={`relative z-10 w-full max-w-5xl mx-auto flex flex-col pb-3 sm:pb-4 border-b ${currentTheme.borderFaint} gap-2`}>
           {/* Main Top Row */}
           <div className="flex items-center justify-between w-full gap-2">
-            {/* Logo & Brand */}
+            {/* Dual-App Clickable Logo & Brand Switcher (ZenFocus ⇄ ZenAI) */}
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <div
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 flex-shrink-0"
-                style={{ backgroundColor: currentTheme.accentColor }}
-              >
-                <Sparkles className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${currentTheme.isLight ? 'text-white' : 'text-black'}`} />
-              </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <h1 className={`text-sm sm:text-base font-semibold tracking-tight ${currentTheme.headingText} m-0 p-0 truncate`}>
-                    ZenFocus
+                  <h1 className="m-0 p-0 flex items-center min-w-0">
+                    <button
+                      type="button"
+                      onClick={handleToggleApp}
+                      aria-label={
+                        isZenAi
+                          ? 'ZenAI — Bấm để chuyển sang ZenFocus'
+                          : 'ZenFocus — Bấm để chuyển sang ZenAI'
+                      }
+                      title={
+                        isZenAi
+                          ? 'Đang ở ZenAI · Bấm biểu tượng để chuyển sang ZenFocus (Phím A)'
+                          : 'Đang ở ZenFocus · Bấm biểu tượng để chuyển sang ZenAI (Phím A)'
+                      }
+                      className="group inline-flex items-center gap-2 sm:gap-2.5 text-left rounded-full pr-1.5 py-0.5 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 min-w-0"
+                    >
+                      <span
+                        className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-105 flex-shrink-0"
+                        style={{ backgroundColor: currentTheme.accentColor }}
+                      >
+                        {isZenAi ? (
+                          <Bot
+                            className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ${currentTheme.isLight ? 'text-white' : 'text-black'}`}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Sparkles
+                            className={`w-4 h-4 sm:w-[18px] sm:h-[18px] ${currentTheme.isLight ? 'text-white' : 'text-black'}`}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center border shadow-xs transition-transform duration-300 group-hover:rotate-180 ${
+                            currentTheme.isLight
+                              ? 'bg-white border-slate-900/15 text-slate-700'
+                              : 'bg-neutral-900 border-white/25 text-white/85'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <ArrowLeftRight className="w-2 h-2" />
+                        </span>
+                      </span>
+
+                      <span className="flex flex-col min-w-0">
+                        <span className="flex items-center gap-1.5">
+                          <span className={`text-sm sm:text-base font-semibold tracking-tight ${currentTheme.headingText} truncate`}>
+                            {isZenAi ? 'ZenAI' : 'ZenFocus'}
+                          </span>
+                          <span
+                            className={`hidden sm:inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full border font-medium transition-colors whitespace-nowrap ${currentTheme.iconButton}`}
+                          >
+                            <ArrowLeftRight className="w-2.5 h-2.5" aria-hidden="true" />
+                            <span>{isZenAi ? 'ZenFocus' : 'ZenAI'}</span>
+                          </span>
+                        </span>
+                        <span className={`text-[10px] sm:text-[11px] font-normal ${currentTheme.textMuted} hidden sm:block whitespace-nowrap`}>
+                          {isZenAi
+                            ? 'Phần mềm học & sử dụng AI hiệu quả'
+                            : 'Aesthetic Pomodoro & Mindful Flow OS'}
+                        </span>
+                      </span>
+                    </button>
                   </h1>
-                  <span className={`hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full font-mono whitespace-nowrap ${currentTheme.pillChip}`}>
-                    {currentTheme.name}
-                  </span>
+
                   {timer.isOvertime && (
                     <span className={`text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-semibold animate-pulse border whitespace-nowrap ${currentTheme.amberBadge}`}>
                       Flow
                     </span>
                   )}
                 </div>
-                <p className={`text-[10px] sm:text-[11px] ${currentTheme.textMuted} hidden sm:block`}>
-                  Aesthetic Pomodoro & Mindful Flow OS
-                </p>
               </div>
             </div>
 
@@ -336,6 +466,7 @@ export default function App() {
 
               {/* Music Lounge Vinyl Button */}
               <button
+                type="button"
                 onClick={() => setIsMusicOpen(true)}
                 title={
                   musicState.isPlaying
@@ -351,154 +482,302 @@ export default function App() {
                 <Disc3
                   className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${musicState.isPlaying ? 'animate-[spin_4s_linear_infinite]' : ''}`}
                   style={{ color: musicState.isPlaying ? (currentTheme.isLight ? '#b45309' : '#fbbf24') : 'currentColor' }}
+                  aria-hidden="true"
                 />
                 <span className="text-[11px] sm:text-xs font-medium">
                   {musicState.isPlaying ? 'Music' : 'Lounge'}
                 </span>
               </button>
 
-              {/* Desktop Knowledge Log button */}
-              <button
-                onClick={() => setIsKnowledgeLogOpen(true)}
-                title="Knowledge Journal (Press K)"
-                className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
-              >
-                <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText}`} />
-                <span className="text-xs font-mono">{knowledgeLogs.length}</span>
-              </button>
+              {isZenAi ? (
+                <>
+                  {/* ZenAI Mastery Progress Pill */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAiTab('lessons')}
+                    title="Tiến độ bài học ZenAI"
+                    className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" style={{ color: currentTheme.accentColor }} aria-hidden="true" />
+                    <span className="text-xs font-mono tabular-nums">
+                      {aiCompletedCount}/{AI_LEARNING_LESSONS.length}
+                    </span>
+                  </button>
 
-              {/* Desktop Mindful Breathing Guide button */}
-              <button
-                onClick={() => setIsBreathingOpen(true)}
-                title="Box Breathing Guide (Press B)"
-                className={`hidden md:flex p-2 min-w-[36px] min-h-[36px] items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
-              >
-                <Wind className="w-4 h-4" />
-              </button>
+                  {/* ZenAI Quiz Score Pill */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectAiTab('practice')}
+                    title="Kết quả luyện tập tình huống ZenAI"
+                    className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
+                  >
+                    <Award className={`w-3.5 h-3.5 ${currentTheme.amberText}`} aria-hidden="true" />
+                    <span className="text-xs font-mono tabular-nums">
+                      {aiQuizStats.correct}/{aiQuizStats.total}
+                    </span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  {/* Desktop Knowledge Log button */}
+                  <button
+                    type="button"
+                    onClick={() => setIsKnowledgeLogOpen(true)}
+                    title="Knowledge Journal (Press K)"
+                    className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
+                  >
+                    <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText}`} aria-hidden="true" />
+                    <span className="text-xs font-mono">{knowledgeLogs.length}</span>
+                  </button>
 
-              {/* Streak & Analytics button (Desktop) */}
-              <button
-                onClick={() => setIsAnalyticsOpen(true)}
-                title="Focus Insights & Heatmap"
-                className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all text-xs font-medium cursor-pointer ${currentTheme.iconButton}`}
-              >
-                <Flame className="w-3.5 h-3.5 text-orange-500" />
-                <span className="font-mono text-xs">{stats.currentStreak || 0}d</span>
-              </button>
+                  {/* Desktop Mindful Breathing Guide button */}
+                  <button
+                    type="button"
+                    onClick={() => setIsBreathingOpen(true)}
+                    title="Box Breathing Guide (Press B)"
+                    className={`hidden md:flex p-2 min-w-[36px] min-h-[36px] items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
+                  >
+                    <Wind className="w-4 h-4" aria-hidden="true" />
+                  </button>
+
+                  {/* Streak & Analytics button (Desktop) */}
+                  <button
+                    type="button"
+                    onClick={() => setIsAnalyticsOpen(true)}
+                    title="Focus Insights & Heatmap"
+                    className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-full border transition-all text-xs font-medium cursor-pointer ${currentTheme.iconButton}`}
+                  >
+                    <Flame className="w-3.5 h-3.5 text-orange-500" aria-hidden="true" />
+                    <span className="font-mono text-xs">{stats.currentStreak || 0}d</span>
+                  </button>
+                </>
+              )}
 
               {/* Light / Dark Mode Quick Toggle */}
               <button
+                type="button"
                 onClick={handleToggleColorMode}
                 aria-label={currentTheme.isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
                 title={currentTheme.isLight ? 'Chuyển sang giao diện tối (Press L)' : 'Chuyển sang giao diện sáng (Press L)'}
                 className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
               >
                 {currentTheme.isLight ? (
-                  <Moon className="w-4 h-4 text-indigo-600" />
+                  <Moon className="w-4 h-4 text-indigo-600" aria-hidden="true" />
                 ) : (
-                  <Sun className="w-4 h-4 text-amber-300" />
+                  <Sun className="w-4 h-4 text-amber-300" aria-hidden="true" />
                 )}
               </button>
 
               {/* Settings button */}
               <button
+                type="button"
                 onClick={() => setIsSettingsOpen(true)}
+                aria-label="Settings & Presets"
                 title="Settings & Presets"
                 className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
               >
-                <Settings2 className="w-4 h-4" />
+                <Settings2 className="w-4 h-4" aria-hidden="true" />
               </button>
 
-              {/* Zen Fullscreen Toggle */}
-              <button
-                onClick={() => setIsZenMode(true)}
-                title="Zen Mode (Press F)"
-                className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
+              {/* Zen Fullscreen Toggle (ZenFocus only) */}
+              {!isZenAi && (
+                <button
+                  type="button"
+                  onClick={() => setIsZenMode(true)}
+                  aria-label="Zen Mode"
+                  title="Zen Mode (Press F)"
+                  className={`p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full border transition-all cursor-pointer ${currentTheme.iconButton}`}
+                >
+                  <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* App-Specific Navigation Bar + Right Dual-App Switch Button */}
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {isZenAi ? (
+              <nav
+                aria-label="ZenAI Menu"
+                className={`inline-flex items-center gap-1 p-1 rounded-full border overflow-x-auto min-w-0 max-w-full ${currentTheme.controlBg}`}
               >
-                <Maximize2 className="w-4 h-4" />
+                <button
+                  type="button"
+                  aria-current={aiTab === 'lessons' ? 'page' : undefined}
+                  onClick={() => handleSelectAiTab('lessons')}
+                  className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    aiTab === 'lessons' ? currentTheme.pillActive : currentTheme.pillInactive
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Lộ trình & Bài học</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-current={aiTab === 'studio' ? 'page' : undefined}
+                  onClick={() => handleSelectAiTab('studio')}
+                  className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    aiTab === 'studio' ? currentTheme.pillActive : currentTheme.pillInactive
+                  }`}
+                >
+                  <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Xưởng Prompt</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-current={aiTab === 'templates' ? 'page' : undefined}
+                  onClick={() => handleSelectAiTab('templates')}
+                  className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    aiTab === 'templates' ? currentTheme.pillActive : currentTheme.pillInactive
+                  }`}
+                >
+                  <Library className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Thư viện Mẫu</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-current={aiTab === 'practice' ? 'page' : undefined}
+                  onClick={() => handleSelectAiTab('practice')}
+                  className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    aiTab === 'practice' ? currentTheme.pillActive : currentTheme.pillInactive
+                  }`}
+                >
+                  <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Luyện tập & Quiz</span>
+                </button>
+              </nav>
+            ) : (
+              <nav
+                aria-label="ZenFocus Menu"
+                className={`inline-flex items-center gap-1 p-1 rounded-full border overflow-x-auto min-w-0 max-w-full ${currentTheme.controlBg}`}
+              >
+                <button
+                  type="button"
+                  aria-current={activeMenu === 'pomodoro' ? 'page' : undefined}
+                  onClick={() => handleSelectMenu('pomodoro')}
+                  className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    activeMenu === 'pomodoro' ? currentTheme.pillActive : currentTheme.pillInactive
+                  }`}
+                >
+                  <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Pomodoro</span>
+                  {activeMenu !== 'pomodoro' && (timer.isRunning || timer.isOvertime) && (
+                    <span className={`ml-0.5 px-1.5 py-0.2 rounded-full font-mono text-[10px] ${currentTheme.amberBadge} border`}>
+                      {timer.formattedTime}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  aria-current={activeMenu === 'finance' ? 'page' : undefined}
+                  onClick={() => handleSelectMenu('finance')}
+                  className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    activeMenu === 'finance' ? currentTheme.pillActive : currentTheme.pillInactive
+                  }`}
+                >
+                  <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Quản lý tài chính</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-current={activeMenu === 'knowledge' ? 'page' : undefined}
+                  onClick={() => handleSelectMenu('knowledge')}
+                  className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex-shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                    activeMenu === 'knowledge' ? currentTheme.pillActive : currentTheme.pillInactive
+                  }`}
+                >
+                  <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Kiến thức tài chính</span>
+                </button>
+              </nav>
+            )}
+
+            {/* Top-Right Dual-App Switch Button */}
+            <div className="flex items-center gap-2.5 flex-shrink-0">
+              <span className={`hidden lg:inline text-[11px] whitespace-nowrap ${currentTheme.textFaint}`}>
+                Nhấn <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> chuyển mục
+              </span>
+
+              <button
+                type="button"
+                onClick={handleToggleApp}
+                title={
+                  isZenAi
+                    ? 'Quay lại ứng dụng ZenFocus (Phím A)'
+                    : 'Chuyển sang phần mềm học AI ZenAI (Phím A)'
+                }
+                className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium border transition-all cursor-pointer whitespace-nowrap shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 ${currentTheme.buttonSecondary}`}
+              >
+                {isZenAi ? (
+                  <>
+                    <Sparkles
+                      className="w-3.5 h-3.5 flex-shrink-0"
+                      style={{ color: currentTheme.accentColor }}
+                      aria-hidden="true"
+                    />
+                    <span>Về ZenFocus</span>
+                    {(timer.isRunning || timer.isOvertime) && (
+                      <span className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] ${currentTheme.amberBadge} border`}>
+                        {timer.formattedTime}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Bot
+                      className="w-3.5 h-3.5 flex-shrink-0"
+                      style={{ color: currentTheme.accentColor }}
+                      aria-hidden="true"
+                    />
+                    <span>ZenAI</span>
+                    <ArrowLeftRight className={`w-3 h-3 opacity-65 ${currentTheme.textMuted}`} aria-hidden="true" />
+                  </>
+                )}
+                <kbd className={`hidden sm:inline-block ml-0.5 px-1.5 py-0.2 rounded font-mono text-[10px] opacity-80 ${currentTheme.kbdClass}`}>
+                  A
+                </kbd>
               </button>
             </div>
           </div>
 
-          {/* Main Workspace Menu Bar (Pomodoro | Quản lý tài chính | Kiến thức tài chính) */}
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <nav
-              aria-label="Main Menu"
-              className={`inline-flex items-center gap-1 p-1 rounded-full border overflow-x-auto max-w-full ${currentTheme.controlBg}`}
-            >
-              <button
-                type="button"
-                onClick={() => handleSelectMenu('pomodoro')}
-                className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
-                  activeMenu === 'pomodoro' ? currentTheme.pillActive : currentTheme.pillInactive
-                }`}
-              >
-                <Timer className="w-3.5 h-3.5" />
-                <span>Pomodoro</span>
-                {activeMenu !== 'pomodoro' && (timer.isRunning || timer.isOvertime) && (
-                  <span className={`ml-0.5 px-1.5 py-0.2 rounded-full font-mono text-[10px] ${currentTheme.amberBadge} border`}>
-                    {timer.formattedTime}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectMenu('finance')}
-                className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
-                  activeMenu === 'finance' ? currentTheme.pillActive : currentTheme.pillInactive
-                }`}
-              >
-                <Wallet className="w-3.5 h-3.5" />
-                <span>Quản lý tài chính</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectMenu('knowledge')}
-                className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
-                  activeMenu === 'knowledge' ? currentTheme.pillActive : currentTheme.pillInactive
-                }`}
-              >
-                <GraduationCap className="w-3.5 h-3.5" />
-                <span>Kiến thức tài chính</span>
-              </button>
-            </nav>
-
-            <span className={`hidden sm:inline text-[11px] flex-shrink-0 ${currentTheme.textFaint}`}>
-              Nhấn <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> để chuyển menu
-            </span>
-          </div>
-
-          {/* Secondary Mobile Quick Toolbar (Phones & Small Tablets) */}
-          {activeMenu === 'pomodoro' && (
+          {/* Secondary Mobile Quick Toolbar (ZenFocus Pomodoro only) */}
+          {!isZenAi && activeMenu === 'pomodoro' && (
             <div className="grid grid-cols-4 md:hidden gap-1.5 pt-1">
               <button
+                type="button"
                 onClick={() => setIsMixerOpen(true)}
                 className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
               >
-                <Volume2 className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-emerald-600' : 'text-emerald-400'} flex-shrink-0`} />
+                <Volume2 className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-emerald-600' : 'text-emerald-400'} flex-shrink-0`} aria-hidden="true" />
                 <span>Âm thanh</span>
               </button>
               <button
+                type="button"
                 onClick={() => setIsBreathingOpen(true)}
                 className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
               >
-                <Wind className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-sky-600' : 'text-sky-400'} flex-shrink-0`} />
+                <Wind className={`w-3.5 h-3.5 ${currentTheme.isLight ? 'text-sky-600' : 'text-sky-400'} flex-shrink-0`} aria-hidden="true" />
                 <span>Hơi thở</span>
               </button>
               <button
+                type="button"
                 onClick={() => setIsKnowledgeLogOpen(true)}
                 className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
               >
-                <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText} flex-shrink-0`} />
+                <BookOpen className={`w-3.5 h-3.5 ${currentTheme.amberText} flex-shrink-0`} aria-hidden="true" />
                 <span>Nhật ký ({knowledgeLogs.length})</span>
               </button>
               <button
+                type="button"
                 onClick={() => setIsAnalyticsOpen(true)}
                 className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border text-[10px] whitespace-nowrap cursor-pointer transition-all ${currentTheme.iconButton}`}
               >
-                <Flame className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />
+                <Flame className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" aria-hidden="true" />
                 <span>Thống kê ({stats.currentStreak || 0}d)</span>
               </button>
             </div>
@@ -507,21 +786,33 @@ export default function App() {
       )}
 
       {/* ZEN MODE EXIT BUTTON */}
-      {isZenMode && (
+      {isZenMode && !isZenAi && (
         <div className="fixed top-6 right-6 z-50">
           <button
+            type="button"
             onClick={() => setIsZenMode(false)}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full border backdrop-blur-md text-xs transition-all cursor-pointer shadow-lg ${currentTheme.zenExitBtn}`}
             title="Exit Zen Mode (Esc or F)"
           >
-            <Minimize2 className="w-3.5 h-3.5" />
+            <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Exit Zen</span>
           </button>
         </div>
       )}
 
       {/* MAIN WORKSPACE CONTENT */}
-      {activeMenu === 'finance' && !isZenMode ? (
+      {isZenAi ? (
+        <main className="relative z-10 w-full max-w-5xl mx-auto flex-1 my-3 sm:my-5">
+          <AiLearningView
+            activeTab={aiTab}
+            onSelectTab={handleSelectAiTab}
+            aiState={aiLearningState}
+            onUpdateAiState={handleUpdateAiLearningState}
+            theme={currentTheme}
+            settings={settings}
+          />
+        </main>
+      ) : activeMenu === 'finance' && !isZenMode ? (
         <main className="relative z-10 w-full max-w-5xl mx-auto flex-1 my-3 sm:my-5">
           <FinanceManagerView
             transactions={financeTransactions}
@@ -588,14 +879,18 @@ export default function App() {
             className={`italic font-serif cursor-pointer transition-colors text-center sm:text-left select-none text-[11px] sm:text-xs ${
               currentTheme.isLight ? 'hover:text-slate-900' : 'hover:text-white/80'
             }`}
-            title="Click for another mindful thought"
+            title={isZenAi ? 'Bấm để xem nguyên tắc dùng AI khác' : 'Click for another mindful thought'}
           >
-            "{ZEN_QUOTES[quoteIndex]}"
+            "{activeQuotes[quoteIndex % activeQuotes.length]}"
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 text-[11px]">
             <span className="hidden sm:inline">
-              {activeMenu !== 'pomodoro' ? (
+              {isZenAi ? (
+                <>
+                  Nhấn <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>A</kbd> về ZenFocus
+                </>
+              ) : activeMenu !== 'pomodoro' ? (
                 <>
                   Press <kbd className={`px-1.5 py-0.5 rounded font-mono text-[10px] ${currentTheme.kbdClass}`}>G</kbd> to switch menu
                 </>
@@ -625,6 +920,7 @@ export default function App() {
           setFinanceTransactions(storageService.loadFinanceTransactions());
           setFinanceBudget(storageService.loadFinanceBudget());
           setFinanceKnowledgeState(storageService.loadFinanceKnowledgeState());
+          setAiLearningState(storageService.loadAiLearningState());
         }}
       />
 

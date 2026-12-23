@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { audioService } from '../services/audioService';
 import { storageService } from '../services/storageService';
 
-export function usePomodoroTimer(settings, onFocusComplete) {
+export function usePomodoroTimer(settings, onFocusComplete, activeApp = 'zenfocus') {
   // mode: 'focus' | 'shortBreak' | 'longBreak'
   const [mode, setMode] = useState('focus');
   const [isRunning, setIsRunning] = useState(false);
@@ -250,8 +250,15 @@ export function usePomodoroTimer(settings, onFocusComplete) {
   // Update document title dynamically
   useEffect(() => {
     const modeLabel = isOvertime ? 'Flow' : (mode === 'focus' ? 'Focus' : 'Break');
-    document.title = `${formattedTime} — ${modeLabel} | ZenFocus`;
-  }, [formattedTime, mode, isOvertime]);
+    if (activeApp === 'zenai') {
+      document.title =
+        isRunning || isOvertime
+          ? `${formattedTime} — ${modeLabel} | ZenAI`
+          : 'ZenAI — Học sử dụng AI hiệu quả';
+    } else {
+      document.title = `${formattedTime} — ${modeLabel} | ZenFocus`;
+    }
+  }, [formattedTime, mode, isOvertime, isRunning, activeApp]);
 
   return {
     mode,

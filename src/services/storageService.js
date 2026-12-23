@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   FINANCE_TRANSACTIONS: 'zen_pomodoro_finance_transactions',
   FINANCE_BUDGET: 'zen_pomodoro_finance_budget',
   FINANCE_KNOWLEDGE_STATE: 'zen_pomodoro_finance_knowledge_state',
+  AI_LEARNING_STATE: 'zen_pomodoro_ai_learning_state',
 };
 
 export const DEFAULT_SETTINGS = {
@@ -429,9 +430,50 @@ export const storageService = {
     }
   },
 
+  // AI Learning Progress, Bookmarks, Quiz Results & Personal Prompt Library
+  loadAiLearningState() {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.AI_LEARNING_STATE);
+      if (data) {
+        const parsed = JSON.parse(data);
+        return {
+          completedIds: Array.isArray(parsed.completedIds) ? parsed.completedIds : [],
+          bookmarkedIds: Array.isArray(parsed.bookmarkedIds) ? parsed.bookmarkedIds : [],
+          customPrompts: Array.isArray(parsed.customPrompts) ? parsed.customPrompts : [],
+          quizResults:
+            parsed.quizResults && typeof parsed.quizResults === 'object' ? parsed.quizResults : {},
+        };
+      }
+    } catch (e) {
+      console.warn('Failed to load AI learning state', e);
+    }
+    return {
+      completedIds: [],
+      bookmarkedIds: ['rctfc-prompt-framework', 'reverse-prompting-interview'],
+      customPrompts: [
+        {
+          id: 'ai-prompt-demo-1',
+          title: 'Kiểm chứng trước khi tin',
+          content:
+            'Nếu có thông tin nào chưa chắc chắn hoặc cần dữ liệu mới, hãy nêu rõ thay vì suy đoán. Trình bày ngắn gọn bằng bảng hoặc checklist.',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      quizResults: {},
+    };
+  },
+
+  saveAiLearningState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.AI_LEARNING_STATE, JSON.stringify(state));
+    } catch (e) {
+      console.warn('Failed to save AI learning state', e);
+    }
+  },
+
   exportData() {
     return JSON.stringify({
-      version: '2.7',
+      version: '2.8',
       exportedAt: new Date().toISOString(),
       settings: this.loadSettings(),
       tasks: this.loadTasks(),
@@ -441,6 +483,7 @@ export const storageService = {
       financeTransactions: this.loadFinanceTransactions(),
       financeBudget: this.loadFinanceBudget(),
       financeKnowledgeState: this.loadFinanceKnowledgeState(),
+      aiLearningState: this.loadAiLearningState(),
     }, null, 2);
   },
 
@@ -464,6 +507,9 @@ export const storageService = {
       }
       if (parsed.financeKnowledgeState) {
         this.saveFinanceKnowledgeState(parsed.financeKnowledgeState);
+      }
+      if (parsed.aiLearningState) {
+        this.saveAiLearningState(parsed.aiLearningState);
       }
       return true;
     } catch (e) {
